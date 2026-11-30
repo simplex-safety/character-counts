@@ -1,0 +1,79 @@
+# Models used in this repository. Scripts that take --model / a model key read this file.
+# hf_name: Hugging Face hub id. layer_path: dotted path to the list of transformer blocks.
+# use_bos: whether a BOS token is prepended to each document.
+# model_class: set for models loaded with AutoModelForImageTextToText.
+
+gemma-2-2b:
+  hf_name: google/gemma-2-2b
+  family: gemma2
+  layer_path: model.layers
+  use_bos: true
+
+gemma-2-9b:
+  hf_name: google/gemma-2-9b
+  family: gemma2
+  layer_path: model.layers
+  use_bos: true
+
+gemma-2-27b:
+  hf_name: google/gemma-2-27b
+  family: gemma2
+  layer_path: model.layers
+  use_bos: true
+
+gemma-4-E2B:
+  hf_name: google/gemma-4-E2B
+  family: gemma4
+  layer_path: model.language_model.layers
+  use_bos: true
+  model_class: image_text_to_text
+
+gemma-4-E4B:
+  hf_name: google/gemma-4-E4B
+  family: gemma4
+  layer_path: model.language_model.layers
+  use_bos: true
+  model_class: image_text_to_text
+
+gemma-4-31B:
+  hf_name: google/gemma-4-31B
+  family: gemma4
+  layer_path: model.language_model.layers
+  use_bos: true
+  model_class: image_text_to_text
+
+qwen3-4b:
+  hf_name: Qwen/Qwen3-4B-Base
+  family: qwen3
+  layer_path: model.layers
+  use_bos: false
+
+qwen3-8b:
+  hf_name: Qwen/Qwen3-8B-Base
+  family: qwen3
+  layer_path: model.layers
+  use_bos: false
+
+qwen3-14b:
+  hf_name: Qwen/Qwen3-14B-Base
+  family: qwen3
+  layer_path: model.layers
+  use_bos: false
+
+llama-3.1-8b:
+  hf_name: meta-llama/Llama-3.1-8B
+  family: llama3
+  layer_path: model.layers
+  use_bos: true
+
+gpt2:
+  hf_name: openai-community/gpt2
+  family: gpt2
+  layer_path: transformer.h
+  use_bos: false
+
+pythia-410m:
+  hf_name: EleutherAI/pythia-410m
+  family: pythia
+  layer_path: gpt_neox.layers
+  use_bos: false

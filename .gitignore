@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+
+# Large arrays (harvested activations, counts, weights). Regenerate with the harvest
+# scripts; each directory's README says which script writes which file.
+*.npz
+*.npy
+*.pt
+*.safetensors
+
+# Verbatim documents from The Pile (regenerate with hex_periodic/harvest_top_docs.py)
+hex_periodic/data/community/top_docs_*.json
+
+# Logs written by the batch runners
+hex_periodic/data/fourier/logs/
+sae_clustering/cooccurrence/results/logs/

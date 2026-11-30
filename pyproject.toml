@@ -1,0 +1,25 @@
+[project]
+name = "character-counts"
+version = "0.1.0"
+description = "Code for the blog post and paper \"What does it take to find a feature manifold?\""
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "torchvision>=0.25.0",  # image processor of the Gemma 4 checkpoints (loaded as image-text-to-text models)
+    "transformers",
+    "accelerate>=1.12.0",
+    "datasets",
+    "huggingface_hub",
+    "nnsight>=0.6.3",
+    "sae-lens>=6.42.0",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "python-igraph>=1.0.0",
+    "leidenalg>=0.12.0",
+    "networkx",
+    "matplotlib",
+    "pillow",
+    "pyyaml",
+    "tqdm",
+]

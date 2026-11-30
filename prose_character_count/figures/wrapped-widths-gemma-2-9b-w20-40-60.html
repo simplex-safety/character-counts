@@ -1,0 +1,288 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/commit-mono@5.3.0/index.css">
+<style>body{margin:0}</style>
+<figure id="fig" style="max-width:1100px;margin:0 auto"></figure>
+<script type="module">
+// wrapped-widths-panel.js — dependency-free widget for the pedagogical
+// "documents wrapped to different widths" figure. Three side-by-side panels,
+// each a different Gutenberg paragraph wrapped to a different fixed line width,
+// rendered in a monospace font. Each gemma-2-9b token is a <span> on a white
+// background with a thin hairline marking its boundaries; hovering a token shows
+// its character count since the start of the line (measured at the end of the
+// token, matching the activation harvests). Each panel's wrap width is marked by
+// a dashed vertical rule at the right edge and a downward-opening bracket with a
+// "document width X" label along the top, both in the same accent color.
+//
+// A slider below the panels highlights every token with a given character count
+// across all three documents — the equivalence class of tokens that a count
+// centroid averages over. Clicking a token jumps the slider to its count.
+// Newline tokens render as a muted ↵ at the end of each line with count "n/a",
+// and are excluded from the classes (the harvests exclude them from centroids).
+// If the data carries per-token newline probabilities (panel.nl_probs — the
+// probability the model assigned to that token itself being a newline, given
+// the context before it; harvested by wrapped_widths.py), a checkbox tints every
+// token's background white→red with that probability and appends it to the
+// hover tooltip. ↵ tokens light up where the model predicted the break.
+//
+// Host page provides nothing; data comes inline via config.data (standalone
+// builds, where the host sandbox may forbid fetch) or is fetched from config.src.
+
+// Design tokens of the site that hosts the figure: Commit Mono carries all
+// small meta text there (kicker, bylines, buttons) and is the site's code
+// face, so both the documents and the figure chrome use it; the width
+// indicators take the Result-post tag red, the count highlight the Editorial
+// tag blue, and inks are the site's black at its muted/faint alphas. The host
+// HTML loads Commit Mono from the same fontsource CSS as the site template;
+// the stack falls back to system mono.
+const FONT_MONO = "'Commit Mono', ui-monospace, 'SF Mono', Menlo, Monaco, monospace";
+const ACCENT = "rgba(204,59,46,0.75)";  // --tag-result #cc3b2e
+const HL = "47,111,206";                // --tag-editorial #2f6fce (rgb triple)
+const PROB = "204,59,46";               // newline-prob fill: white -> result red, alpha = p
+
+const CSS = `
+.wrap-widths { font-family: ${FONT_MONO}; color: #1a1a1a; }
+.wrap-widths .ww-panels { position: relative; display: flex; gap: 36px; align-items: flex-start; justify-content: center; }
+.wrap-widths .ww-meas { margin-bottom: 5px; }
+.wrap-widths .ww-meas svg { display: block; }
+.wrap-widths .ww-docwrap { position: relative; }
+.wrap-widths .ww-doc { white-space: pre; line-height: 1.55; color: #1a1a1a; }
+.wrap-widths .ww-doc span { border-radius: 1px; background: #fff; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,0.14); }
+.wrap-widths .ww-doc span.ww-hl { box-shadow: inset 0 0 0 1.5px rgba(${HL},0.95); background: rgba(${HL},0.08); }
+.wrap-widths .ww-doc span:hover { box-shadow: inset 0 0 0 1px rgba(0,0,0,0.5); cursor: pointer; }
+.wrap-widths .ww-doc span.ww-nl { color: rgba(0,0,0,0.3); }
+.wrap-widths .ww-doc span.ww-nl:hover { cursor: default; }
+.wrap-widths .ww-rule { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed ${ACCENT}; pointer-events: none; }
+.wrap-widths .ww-tip { position: absolute; pointer-events: none; background: rgba(26,26,26,0.88); color: #fff; font-size: 11px; padding: 3px 7px; white-space: nowrap; opacity: 0; transition: opacity 0.08s; transform: translate(-50%, -130%); z-index: 3; }
+.wrap-widths .ww-controls { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 12px; letter-spacing: 0.02em; color: rgba(0,0,0,0.5); }
+.wrap-widths .ww-readout { min-width: 2.5em; font-size: 12px; font-variant-numeric: tabular-nums; }
+.wrap-widths .ww-readout b { color: rgb(${HL}); font-weight: 700; }
+.wrap-widths .ww-nlp { display: flex; align-items: center; gap: 7px; margin-left: 26px; cursor: pointer; }
+.wrap-widths .ww-nlp input { accent-color: rgb(${PROB}); margin: 0; width: 12px; height: 12px; cursor: pointer; }
+/* hairline track + small square thumb, after the site's squared, flat controls */
+.wrap-widths input[type=range] { -webkit-appearance: none; appearance: none; width: 300px; height: 11px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+.wrap-widths input[type=range]::-webkit-slider-runnable-track { height: 1px; background: rgba(0,0,0,0.3); }
+.wrap-widths input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; border-radius: 0; background: rgb(${HL}); margin-top: -4px; }
+.wrap-widths input[type=range]::-moz-range-track { height: 1px; background: rgba(0,0,0,0.3); }
+.wrap-widths input[type=range]::-moz-range-thumb { width: 9px; height: 9px; border: none; border-radius: 0; background: rgb(${HL}); }
+`;
+
+export async function mount(el, config) {
+  const data = config.data ?? await fetch(config.src).then(r => r.json());
+  const panels = data.panels;
+
+  if (!document.querySelector("style[data-wrap-widths]")) {
+    const style = document.createElement("style");
+    style.dataset.wrapWidths = "";
+    style.textContent = CSS;
+    document.head.appendChild(style);
+  }
+
+  el.classList.add("wrap-widths");
+  el.innerHTML = `
+    <div class="ww-panels"><div class="ww-tip"></div></div>
+    <div class="ww-controls">
+      <span>character count</span>
+      <input type="range" min="1" step="1">
+      <span class="ww-readout"></span>
+      <label class="ww-nlp"><input type="checkbox"> <span class="ww-nlp-text"></span></label>
+    </div>`;
+
+  const panelsDiv = el.querySelector(".ww-panels");
+  const tip = el.querySelector(".ww-tip");
+
+  // ---- build the panels: one <span> per token (split across lines if the token
+  // contains a newline), tagged with its character count for the tooltip ----
+  // count -> spans across all panels: the equivalence class of tokens a count
+  // centroid averages over. Newline-containing tokens are left out (no dataset.c,
+  // no tooltip, no highlight) because the harvests exclude them from the centroids.
+  const countSpans = new Map();
+  const probSpans = [];   // every span (↵ included) with a newline prob attached
+  const docDivs = [], ruleDivs = [], measDivs = [];
+  for (const p of panels) {
+    const panel = document.createElement("div");
+    panel.innerHTML = `
+      <div class="ww-meas"></div>
+      <div class="ww-docwrap"><div class="ww-doc"></div><div class="ww-rule"></div></div>`;
+    panelsDiv.appendChild(panel);
+    const doc = panel.querySelector(".ww-doc");
+    let line = document.createElement("div");
+    doc.appendChild(line);
+    p.tokens.forEach((tok, t) => {
+      const parts = tok.split("\n");
+      parts.forEach((part, j) => {
+        if (j > 0) {
+          // the newline itself: a muted return symbol at the end of the line,
+          // count "n/a" on hover, never part of a highlight class
+          const nl = document.createElement("span");
+          nl.textContent = "↵";
+          nl.className = "ww-nl";
+          nl.dataset.nl = "1";
+          if (p.nl_probs) { nl.dataset.p = p.nl_probs[t]; probSpans.push(nl); }
+          line.appendChild(nl);
+          line = document.createElement("div");
+          doc.appendChild(line);
+        }
+        if (part.length === 0) return;
+        const span = document.createElement("span");
+        span.textContent = part;
+        if (p.nl_probs) { span.dataset.p = p.nl_probs[t]; probSpans.push(span); }
+        line.appendChild(span);
+        if (parts.length === 1) {
+          const c = p.token_counts[t];
+          span.dataset.c = c;
+          if (!countSpans.has(c)) countSpans.set(c, []);
+          countSpans.get(c).push(span);
+        }
+      });
+    });
+    docDivs.push(doc);
+    ruleDivs.push(panel.querySelector(".ww-rule"));
+    measDivs.push(panel.querySelector(".ww-meas"));
+  }
+
+  // ---- count highlight: slider + clear button; clicking a token jumps to its count ----
+  const slider = el.querySelector("input[type=range]");
+  const readout = el.querySelector(".ww-readout");
+  const maxCount = Math.max(...panels.flatMap(p => p.token_counts));
+  slider.max = maxCount;
+  let hlCount = Math.min(15, maxCount);   // highlighted on load so the idea is visible
+  slider.value = hlCount;
+
+  function styleHighlight() {
+    for (const [c, spans] of countSpans)
+      for (const s of spans) s.classList.toggle("ww-hl", c === hlCount);
+    readout.innerHTML = `<b>${hlCount}</b>`;
+  }
+  slider.addEventListener("input", () => { hlCount = +slider.value; styleHighlight(); });
+
+  // ---- newline-prob overlay: token backgrounds fill white -> red, alpha = p ----
+  const nlpBox = el.querySelector(".ww-nlp input");
+  el.querySelector(".ww-nlp-text").textContent = `show ${data.model_label || data.model.split("/").pop()} newline probs`;
+  if (!panels[0].nl_probs) el.querySelector(".ww-nlp").style.display = "none";
+  function styleProbs() {
+    const on = nlpBox.checked;
+    for (const s of probSpans) s.style.background = on ? `rgba(${PROB},${s.dataset.p})` : "";
+  }
+  nlpBox.addEventListener("change", styleProbs);
+
+  panelsDiv.addEventListener("click", e => {
+    const c = e.target.dataset?.c;
+    if (c === undefined) return;
+    hlCount = +c;
+    slider.value = hlCount;
+    styleHighlight();
+  });
+  styleHighlight();
+
+  // top width indicator: a downward-opening bracket spanning the document width
+  // (same color as the right-edge rule) with a "document width X" label above it
+  function buildMeasure(measDiv, width, charW) {
+    const w = width * charW;
+    const H = 27, y = 20, cap = 5;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("width", w);
+    svg.setAttribute("height", H);
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", `M0.75 ${y + cap} L0.75 ${y} L${(w - 0.75).toFixed(2)} ${y} L${(w - 0.75).toFixed(2)} ${y + cap}`);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", ACCENT);
+    path.setAttribute("stroke-width", "1.5");
+    svg.appendChild(path);
+    const label = document.createElementNS(svgNS, "text");
+    label.setAttribute("x", w / 2);
+    label.setAttribute("y", y - 6);
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("fill", ACCENT);
+    label.setAttribute("font-family", FONT_MONO);
+    label.setAttribute("font-size", "11");
+    label.setAttribute("letter-spacing", "0.05em");
+    label.textContent = `document width ${width}`;
+    svg.appendChild(label);
+    measDiv.innerHTML = "";
+    measDiv.appendChild(svg);
+    // a narrow panel (width 20) is thinner than the label at full size — the
+    // svg clips overflow, so step the label's font down until it fits
+    const tl = label.getComputedTextLength();
+    if (tl > w - 4) label.setAttribute("font-size", (11 * (w - 4) / tl).toFixed(2));
+  }
+
+  // ---- hover: tooltip with the token's character count on its line ----
+  panelsDiv.addEventListener("pointerover", e => {
+    const d = e.target.dataset ?? {};
+    if (d.c === undefined && !d.nl) return;
+    const r = panelsDiv.getBoundingClientRect(), rs = e.target.getBoundingClientRect();
+    let txt = `character count: ${d.nl ? "n/a" : d.c}`;
+    if (nlpBox.checked && d.p !== undefined) txt += `; p(↵) = ${(+d.p).toFixed(2)}`;
+    tip.textContent = txt;
+    // the tip is centered on the token, so on the rightmost tokens it would
+    // extend past the container edge and an iframe host clips it — clamp it
+    const half = tip.offsetWidth / 2;
+    const cx = rs.left + rs.width / 2 - r.left;
+    tip.style.left = Math.max(half + 2, Math.min(r.width - half - 2, cx)) + "px";
+    tip.style.top = (rs.top - r.top) + "px";
+    tip.style.opacity = 1;
+  });
+  panelsDiv.addEventListener("pointerout", () => { tip.style.opacity = 0; });
+
+  // measured advance of one monospace character at the current font size
+  function measureCharW() {
+    const probe = document.createElement("span");
+    probe.textContent = "0".repeat(50);
+    probe.style.visibility = "hidden";
+    docDivs[0].firstChild.appendChild(probe);
+    const w = probe.getBoundingClientRect().width / 50;
+    probe.remove();
+    return w;
+  }
+
+  // ---- layout: pick one shared font size so the three panels' character
+  // columns fill the available width, then place each width rule at exactly
+  // width * charW (documents are ASCII, one character per monospace column) ----
+  // each panel is one column wider than its wrap width: the ↵ glyph sits just
+  // past the dashed rule. Budgeting it (plus stroke slack) keeps the rightmost
+  // rule and ↵ inside the container — an iframe host clips anything wider.
+  const totalCols = panels.reduce((s, p) => s + p.width + 1, 0);
+  const maxCols = Math.max(...panels.map(p => p.width + 1));
+  const GAPS = 36 * (panels.length - 1);
+  let lastW = 0;
+  function layout() {
+    const avail = el.clientWidth;
+    if (!avail || avail === lastW) return;
+    lastW = avail;
+    // measure the advance ratio once at 100px, solve for font size, then
+    // correct downward against the true advance at that size — hinting makes
+    // small-size advances slightly wider than the linear prediction, and even
+    // a few px of overflow gets clipped by an iframe host
+    for (const d of docDivs) d.style.fontSize = "100px";
+    const ratio = measureCharW() / 100;
+    // below ~6px the text is illegible anyway: stack the panels vertically
+    // (phone-width hosts) and size against the widest single panel instead
+    let cols = totalCols, gaps = GAPS;
+    if ((avail - GAPS - 8) / totalCols / ratio < 6) {
+      panelsDiv.style.flexWrap = "wrap";
+      cols = maxCols;
+      gaps = 0;
+    } else panelsDiv.style.flexWrap = "";
+    let fs = Math.min(14, Math.max(5, (avail - gaps - 8) / cols / ratio));
+    for (const d of docDivs) d.style.fontSize = fs.toFixed(2) + "px";
+    let charW = measureCharW();
+    while (fs > 5 && cols * charW + gaps + 8 > avail) {
+      fs -= 0.1;
+      for (const d of docDivs) d.style.fontSize = fs.toFixed(2) + "px";
+      charW = measureCharW();
+    }
+    panels.forEach((p, i) => {
+      ruleDivs[i].style.left = (p.width * charW) + "px";
+      buildMeasure(measDivs[i], p.width, charW);
+    });
+  }
+  new ResizeObserver(layout).observe(el);
+  layout();
+  // Commit Mono loads async and has a different advance than the fallback
+  // mono — re-solve the font size and re-place the rules once fonts settle.
+  document.fonts?.ready.then(() => { lastW = 0; layout(); });
+}
+
+mount(document.getElementById("fig"), { data: {"model":"google/gemma-2-9b","panels":[{"width":20,"tokens":["Mr","."," Grad","grind","\n","arrived"," within"," an","\n","hour"," afterwards","."," He","\n","too"," had"," encountered","\n","no"," one"," whom"," he"," knew",";","\n","and"," was"," now"," sanguine","\n","with"," Sle","ary","'","s","\n","assistance",","," of","\n","getting"," his","\n","dis","gra","ced"," son"," to","\n","Liverpool"," in"," the","\n","night","."," As"," neither"," of","\n","the"," three"," could"," be","\n","his"," companion","\n","without"," almost","\n","identi","fying"," him","\n"],"token_counts":[2,3,8,13,0,7,14,17,0,4,15,16,19,0,3,7,19,0,2,6,11,14,19,20,0,3,7,11,20,0,4,8,11,12,13,0,10,11,14,0,7,11,0,3,6,9,13,16,0,9,12,16,0,5,6,9,17,20,0,3,9,15,18,0,3,13,0,7,14,0,6,11,15,0],"nl_probs":[0.0229,0.0,0.0,0.0055,0.0159,0.0,0.0274,0.0109,0.0065,0.0,0.0192,0.0396,0.5289,0.6739,0.0,0.009,0.0056,0.7074,0.0,0.0022,0.0067,0.0132,0.5471,0.3458,0.7956,0.0,0.0018,0.0021,0.0415,0.8156,0.0,0.0031,0.0,0.0093,0.0002,0.0432,0.0,0.0097,0.0303,0.1774,0.0,0.0104,0.1002,0.0,0.0,0.0,0.1872,0.2167,0.7033,0.0,0.0437,0.1395,0.7651,0.0,0.0086,0.521,0.0408,0.6084,0.8892,0.0,0.0101,0.0139,0.3149,0.8404,0.0,0.0101,0.0373,0.0,0.0576,0.8044,0.0,0.0,0.0647,0.0686]},{"width":40,"tokens":["\"","No",","," I"," have"," not"," said"," a"," word"," to"," her"," and","\n","am"," not"," quite"," certain"," whether"," she"," is"," at","\n","home"," now","."," But"," most"," likely"," she"," is","."," She","\n","has"," buried"," her"," stepmother"," to","-","day",":"," she"," is","\n","not"," likely"," to"," go"," visiting"," on"," such"," a"," day",".","\n","For"," the"," time"," I"," don","'","t"," want"," to"," speak"," to","\n","anyone"," about"," it"," and"," I"," half"," regret"," having","\n","spoken"," to"," you","."," The"," slightest","\n","indis","cretion"," is"," as"," bad"," as"," betrayal"," in"," a","\n","thing"," like"," this","."," I"," live"," there"," in"," that","\n","house",","," we"," are"," coming"," to"," it","."," That","'","s"," the","\n","porter"," of"," our"," house","--","he"," knows"," me"," very","\n","well",";"," you"," see",","," he","'","s"," bowing",";"," he"," sees"," I","'","m","\n","coming"," with"," a"," lady"," and"," no"," doubt"," he"," has","\n","noticed"," your"," face"," already"," and"," you"," will","\n","be"," glad"," of"," that"," if"," you"," are"," afraid"," of"," me","\n"],"token_counts":[1,3,4,6,11,15,20,22,27,30,34,38,0,2,6,12,20,28,32,35,38,0,4,8,9,13,18,25,29,32,33,37,0,3,10,14,25,28,29,32,33,37,40,0,3,10,13,16,25,28,33,35,39,40,0,3,7,12,14,18,19,20,25,28,34,37,0,6,12,15,19,21,26,33,40,0,6,9,13,14,18,28,0,5,12,15,18,22,25,34,37,39,0,5,10,15,16,18,23,29,32,37,0,5,6,9,13,20,23,26,27,32,33,34,38,0,6,9,13,19,21,23,29,32,37,0,4,5,9,13,14,17,18,19,26,27,30,35,37,38,39,0,6,11,13,18,22,25,31,34,38,0,7,12,17,25,29,33,38,0,2,7,10,15,18,22,26,33,36,39,0],"nl_probs":[0.0229,0.005,0.0,0.0,0.0,0.0,0.0,0.0001,0.0,0.0002,0.0,0.0001,0.0,0.0,0.0009,0.0005,0.0004,0.0019,0.0062,0.0777,0.2195,0.5898,0.0,0.0003,0.0003,0.0222,0.0001,0.0002,0.0005,0.0033,0.0141,0.1292,0.8318,0.0,0.0002,0.0003,0.0002,0.0004,0.0008,0.0003,0.0042,0.0339,0.7572,0.949,0.0,0.0001,0.0001,0.0,0.0001,0.0003,0.0009,0.0046,0.0435,0.0716,0.8655,0.0,0.0003,0.0,0.0,0.0,0.0,0.0,0.0001,0.0002,0.0013,0.0328,0.6717,0.0,0.0001,0.0001,0.0001,0.0002,0.0,0.0001,0.0167,0.9842,0.0,0.0001,0.0002,0.0002,0.0121,0.0,0.0018,0.0,0.0,0.0075,0.0044,0.0017,0.0009,0.0045,0.0346,0.2596,0.8391,0.0,0.0021,0.0009,0.0003,0.0264,0.0004,0.0011,0.0093,0.0312,0.5102,0.0,0.0009,0.0003,0.0003,0.0003,0.0008,0.0017,0.0021,0.0213,0.0492,0.0003,0.1099,0.9788,0.0,0.0004,0.0004,0.0007,0.001,0.0051,0.0008,0.0148,0.0668,0.983,0.0,0.0006,0.0007,0.0003,0.0001,0.0001,0.0001,0.0,0.0002,0.0004,0.0033,0.017,0.1499,0.444,0.0012,0.9673,0.0,0.0006,0.0007,0.0004,0.0006,0.0005,0.0015,0.0593,0.4246,0.9818,0.0,0.0005,0.0002,0.0002,0.0004,0.0084,0.0439,0.817,0.0,0.0006,0.0002,0.0002,0.0002,0.0005,0.0002,0.0011,0.0071,0.2805,0.1847]},{"width":60,"tokens":["\"","Imp","ri","mis",":"," In"," the"," right"," coat","-","pocket"," of"," the"," great"," man","-","\n","mountain","\""," (","for"," so"," I"," interpret"," the"," words"," quin","bus"," fles","trin",",)","\n","\"","after"," the"," strictest"," search",","," we"," found"," only"," one"," great"," piece","\n","of"," coarse","-","cloth",","," large"," enough"," to"," be"," a"," foot","-","cloth"," for"," your","\n","maj","esty","'","s"," chief"," room"," of"," state","."," In"," the"," left"," pocket"," we"," saw"," a","\n","huge"," silver"," chest",","," with"," a"," cover"," of"," the"," same"," metal",","," which"," we",",","\n","the"," search","ers",","," were"," not"," able"," to"," lift","."," We"," desired"," it"," should","\n","be"," opened",","," and"," one"," of"," us"," stepping"," into"," it",","," found"," himself"," up","\n","to"," the"," mid"," leg"," in"," a"," sort"," of"," dust",","," some"," part"," whereof"," flying","\n","up"," to"," our"," faces"," set"," us"," both"," a"," sneezing"," for"," several"," times","\n","together","."," In"," his"," right"," waistcoat","-","pocket"," we"," found"," a","\n","pro","dig","ious"," bundle"," of"," white"," thin"," substances",","," folded"," one"," over","\n","another",","," about"," the"," b","ign","ess"," of"," three"," men",","," tied"," with"," a"," strong","\n","cable",","," and"," marked"," with"," black"," figures",";"," which"," we"," humbly","\n","con","ceive"," to"," be"," writings",","," every"," letter"," almost"," half"," as"," large","\n","as"," the"," palm"," of"," our"," hands","."," In"," the"," left"," there"," was"," a"," sort"," of","\n"],"token_counts":[1,4,6,9,10,13,17,23,28,29,35,38,42,48,52,53,0,8,9,11,14,17,19,29,33,39,44,47,52,56,58,0,1,6,10,20,27,28,31,37,42,46,52,58,0,2,9,10,15,16,22,29,32,35,37,42,43,48,52,57,0,3,7,8,9,15,20,23,29,30,33,37,42,49,52,56,58,0,4,11,17,18,23,25,31,34,38,43,49,50,56,59,60,0,3,10,13,14,19,23,28,31,36,37,40,48,51,58,0,2,9,10,14,18,21,24,33,38,41,42,48,56,59,0,2,6,10,14,17,19,24,27,32,33,38,43,51,58,0,2,5,9,15,19,22,27,29,38,42,50,56,0,8,9,12,16,22,32,33,39,42,48,50,0,3,6,10,17,20,26,31,42,43,50,54,59,0,7,8,14,18,20,23,26,29,35,39,40,45,50,52,59,0,5,6,10,17,22,28,36,37,43,46,53,0,3,8,11,14,23,24,30,37,44,49,52,58,0,2,6,11,14,18,24,25,28,32,37,43,47,49,54,57,0],"nl_probs":[0.0229,0.005,0.0,0.0,0.003,0.0495,0.0,0.0,0.0003,0.004,0.0009,0.0041,0.0004,0.0006,0.0013,0.0029,0.005,0.0,0.0023,0.3749,0.0,0.0001,0.0001,0.0002,0.0004,0.0004,0.0032,0.0285,0.1918,0.0607,0.132,0.7082,0.0,0.0008,0.0002,0.0,0.0001,0.0002,0.0005,0.0002,0.0014,0.002,0.0123,0.2442,0.421,0.0,0.0006,0.0001,0.0003,0.0002,0.0002,0.0001,0.0001,0.0001,0.0001,0.0001,0.0002,0.0006,0.0017,0.0332,0.9252,0.0,0.0,0.0001,0.0,0.0005,0.0004,0.0004,0.0,0.0004,0.0723,0.0001,0.0,0.0005,0.007,0.2099,0.8013,0.956,0.0,0.0003,0.0,0.0,0.0001,0.0001,0.0,0.0001,0.0,0.0001,0.0002,0.0015,0.0256,0.6116,0.9796,0.9678,0.0,0.0001,0.0,0.0,0.0,0.0001,0.0,0.0,0.0,0.0004,0.0295,0.0,0.001,0.0048,0.5913,0.0,0.0002,0.0001,0.0002,0.0001,0.0,0.0001,0.0,0.0002,0.0001,0.0,0.0001,0.0012,0.6031,0.9238,0.0,0.0005,0.0002,0.0,0.0001,0.0001,0.0001,0.0001,0.0,0.0001,0.0001,0.0,0.0001,0.0055,0.7895,0.0,0.0005,0.0001,0.0,0.0,0.0,0.0,0.0001,0.0,0.0002,0.0002,0.0091,0.284,0.0,0.0003,0.0252,0.0001,0.0001,0.0001,0.0001,0.0001,0.0002,0.0002,0.005,0.0383,0.0,0.0,0.0,0.0005,0.0,0.0001,0.0001,0.0,0.0001,0.0003,0.0266,0.5111,0.9812,0.0001,0.0003,0.0002,0.0003,0.0001,0.0,0.0,0.0001,0.0001,0.0001,0.0001,0.0002,0.0013,0.0387,0.1686,0.9709,0.0,0.0001,0.0002,0.0001,0.001,0.0002,0.0001,0.0003,0.0006,0.0003,0.0085,0.9023,0.0,0.0001,0.0002,0.0001,0.0002,0.0001,0.0003,0.0001,0.0003,0.0008,0.0005,0.0365,0.4331,0.0,0.0017,0.0002,0.0001,0.0001,0.0,0.0004,0.0197,0.0,0.0,0.0002,0.0004,0.0053,0.0728,0.071,0.8659]}],"model_label":"Gemma-2-9B"} });
+</script>

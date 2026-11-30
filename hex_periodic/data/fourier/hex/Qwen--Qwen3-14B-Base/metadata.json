@@ -1,0 +1,18 @@
+{
+  "model_key": "qwen3-14b",
+  "hf_name": "Qwen/Qwen3-14B-Base",
+  "family": "qwen3",
+  "n_layers": 40,
+  "d_model": 5120,
+  "corpus": "hex",
+  "n_documents": 1600,
+  "seq_len": 2048,
+  "min_count": 12,
+  "max_count": 75,
+  "n_counts": 64,
+  "widths": [
+    20,
+    99
+  ],
+  "seqs_per_width": 20
+}

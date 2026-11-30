@@ -1,0 +1,15 @@
+{
+  "sae_id": "layer_11/width_16k/average_l0_118",
+  "fit_tokens": 500000,
+  "harvest_tokens": 2000000,
+  "codes_file": "codes_layer11_l0118_2M.npz",
+  "n_features": 16384,
+  "n_active": 16379,
+  "alpha": 0.01,
+  "max_iter": 1000,
+  "n_hit_max_iter": 0,
+  "elapsed_min": 2094.27334031264,
+  "nnz_couplings": 77192223,
+  "mean_abs_J": 0.20086850225925446,
+  "method": "L1 pseudolikelihood (liblinear), \u00b11 convention, symmetrized; replicates compute_ising() in github.com/goodfire-ai/sae-manifold"
+}

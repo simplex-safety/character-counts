@@ -1,0 +1,18 @@
+{
+  "model_key": "gemma-2-2b",
+  "hf_name": "google/gemma-2-2b",
+  "family": "gemma2",
+  "n_layers": 26,
+  "d_model": 2304,
+  "corpus": "hex",
+  "n_documents": 1600,
+  "seq_len": 2048,
+  "min_count": 12,
+  "max_count": 75,
+  "n_counts": 64,
+  "widths": [
+    20,
+    99
+  ],
+  "seqs_per_width": 20
+}
