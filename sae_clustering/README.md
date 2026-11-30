@@ -20,6 +20,9 @@ All commands are run from the repository root.
 | `community-pointclouds-2x2-gemma-2-9b-layer11-l0118.html` | Raw layer-11 activations at tokens where community latents fire, on The Pile and on the synthetic prose corpus, as PCs 1-3 of (a) the projection onto the span of the community's decoder directions and (b) the reconstruction from the community's latents. | 7. `uv run sae_clustering/harvest_raw.py --corpus synthetic`<br>8. `uv run sae_clustering/harvest_raw.py --corpus pile`<br>9. `uv run sae_clustering/project_community.py`<br>10. `uv run sae_clustering/fig_pointclouds_2x2.py` | 7, 8: 1 GPU, about a minute each after model load. 9: CPU, 1 to 8 min. 10: CPU, a second. | Steps 3 and 5; the reference tiling run (JSON and `harvest.npz`); `prose_character_count/data/gemma-2-9b-double-c10to150-w160.json` |
 | `centroid-pcs-raw-activations-gemma-2-9b-layer11.html` | Appendix. The same three directions in all panels (PCs 1-3 of the character count centroids, counts 10-150): the 141 centroids, 6,000 raw activations on synthetic prose, 6,000 raw activations on The Pile at tokens where a community latent fires. | 11. `uv run sae_clustering/fig_centroid_pcs_raw.py` | CPU, about 2 min. | Steps 7 and 8; `prose_character_count/data/gemma-2-9b-centroids-c10to150-w160.npz` (`prose_character_count/harvest_centroids.py`) |
 
+Steps 1 and 2 (the co-activation harvest) can be skipped by downloading the count matrix they
+produce; see "Data" below.
+
 Numbers quoted in the appendix that need further runs:
 
 ```
@@ -274,7 +277,22 @@ Committed:
   `data/centroid-pcs-raw-activations-gemma-2-9b-layer11.json` (`fig_centroid_pcs_raw.py`).
 - `data/raw_pile.json`, `data/raw_synthetic.json`: metadata of the raw harvests.
 - `data/plm/*.json`: metadata of the stored codes and of the two fits.
-- `cooccurrence/results/gemma-2-9b_16k/layer_11_l0_118/ckpt_1000M/metadata.json`.
+- `cooccurrence/results/gemma-2-9b_16k/layer_11_l0_118/ckpt_1000M/metadata.json` and
+  `latent_firing_counts.npy` (66 KB) in the same directory.
+
+Published as a release file: the co-activation count matrix of the 1B-token harvest,
+`cooccurrence_counts.npy` (1.07 GB; `uint32`, 16384 x 16384, symmetric, zero diagonal). It is too
+large for the repository and is attached to the release `data-v1`. Download it into place from
+the repository root:
+
+```
+curl -L -o sae_clustering/cooccurrence/results/gemma-2-9b_16k/layer_11_l0_118/ckpt_1000M/cooccurrence_counts.npy \
+  https://github.com/simplex-safety/character-counts/releases/download/data-v1/cooccurrence_counts.npy
+```
+
+SHA-256: `7666dbe0eba50d232e913d3f555e6caa493693eb359200d24d5c0a07b338b31b`. With this file,
+`sweep.py` runs on CPU for the edge weights `ising`, `pmi`, `npmi` and `jaccard` without the
+harvest (`cosine` needs no counts; `plm` needs the couplings from `plm_ising.py`).
 
 The GPU harvests are not bit-reproducible across machines. `tiling_sets.py` run on a new
 harvest of the reference tiling run gave the same latent sets, order and membership as the
@@ -285,8 +303,8 @@ Not committed (`*.npy`, `*.npz`); regenerate with the script named:
 
 | File | Size | Script |
 |---|---|---|
-| `cooccurrence/results/gemma-2-9b_16k/layer_11_l0_118/ckpt_1000M/cooccurrence_counts.npy` | 1.07 GB | `cooccurrence/run_shards.py`, then `cooccurrence/merge.py` |
-| `.../latent_firing_counts.npy`, `activation_sums.npy`, `activation_sumsq.npy`, `l0_histogram.npy`, `top_docs.npz` | 11 MB together | same |
+| `cooccurrence/results/gemma-2-9b_16k/layer_11_l0_118/ckpt_1000M/cooccurrence_counts.npy` | 1.07 GB | download (above), or `cooccurrence/run_shards.py`, then `cooccurrence/merge.py` |
+| `.../activation_sums.npy`, `activation_sumsq.npy`, `l0_histogram.npy`, `top_docs.npz` | 11 MB together | `cooccurrence/run_shards.py`, then `cooccurrence/merge.py` |
 | `data/raw_pile.npz`, `data/raw_synthetic.npz` | 434 MB each | `harvest_raw.py --corpus pile`, `--corpus synthetic` |
 | `data/sae_subset.npz` | 0.7 MB | `harvest_raw.py` (either corpus) |
 | `data/plm/codes_layer11_l0118_2M.npz` | 985 MB | `plm_ising.py` |

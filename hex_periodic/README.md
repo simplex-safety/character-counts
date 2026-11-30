@@ -230,7 +230,8 @@ plane; its baseline is the mean over 20 random planes per layer (QR of a 3584 x 
   top 1,000 by normalized mutual information between count and firing, and with a peak
   p(fire | count) of at least 0.2. This gives 54 latents.
 - `find_community.py`, graph: co-activation counts over 1,000,022,790 Pile tokens from
-  `sae_clustering/cooccurrence`. Latents with at least 100 firings are kept.
+  `sae_clustering/cooccurrence` (the count matrix can be downloaded instead of harvested; see
+  `sae_clustering/README.md`, "Data"). Latents with at least 100 firings are kept.
   C = 4 (p_ij - p_i p_j) with p_ii = p_i; 1e-4 times the mean of the diagonal is added to the
   diagonal; J = -inv(C); the edge weight is |J|. The 3,000,000 largest weights are kept (threshold
   0.61637).

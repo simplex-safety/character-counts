@@ -9,6 +9,10 @@ __pycache__/
 *.pt
 *.safetensors
 
+# Exception: per-latent firing counts of the 1B-token co-activation harvest (66 KB). The count
+# matrix they belong with is attached to the release data-v1 (sae_clustering/README.md, "Data").
+!sae_clustering/cooccurrence/results/gemma-2-9b_16k/layer_11_l0_118/ckpt_1000M/latent_firing_counts.npy
+
 # Verbatim documents from The Pile (regenerate with hex_periodic/harvest_top_docs.py)
 hex_periodic/data/community/top_docs_*.json
 

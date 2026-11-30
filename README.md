@@ -142,6 +142,10 @@ it took. The expensive ones are the co-activation harvest over one billion token
 Pile and the community-detection sweeps in `sae_clustering/`; everything else is minutes to tens of
 minutes on one GPU.
 
+One large array is published: the co-activation count matrix from the harvest over The Pile
+(1.07 GB) is attached to the release `data-v1`, so the community-detection sweeps can be run
+without repeating that harvest. The download command is in `sae_clustering/README.md`, "Data".
+
 Activations are computed in `bfloat16` and are not bit-identical across GPU models. A harvest
 repeated on different hardware reproduces token counts exactly, selects the same SAE latents, and
 changes tuning-curve values in the third decimal place (`sae_tiling/README.md`, "Reproducibility").
