@@ -858,7 +858,7 @@ const keyEl = document.createElement("div"); keyEl.className = "fs-key"; sL.el.a
 let key = null;
 function drawKey(cl) {
   keyEl.innerHTML = "";
-  key = cl === "eric" ? PG.ericKey(keyEl, "Progress × width", { w: 92, h: 52 })
+  key = cl === "eric" ? PG.ericKey(keyEl, "Position in line × width", { w: 92, h: 52 })
       : PG.viridisKey(keyEl, "Characters remaining <i>r</i>", { w: 150 });
 }
 
@@ -886,8 +886,8 @@ function frame(P, ms, angle) {
 
 const STEPS = [
   { label: "Next-newline", stat: "next_nl", color: "rem", hl: null, labels: [] },
-  { label: "Same <i>r</i>, same point", stat: "next_nl", color: "rem", hl: "r", labels: ["L48", "L16", "L4", "R48", "R16", "R4"] },
-  { label: "One line", stat: "next_nl", color: "rem", hl: "w", labels: ["Lw", "start", "end"] },
+  { label: "Fixed <i>r</i>", stat: "next_nl", color: "rem", hl: "r", labels: ["L48", "L16", "L4", "R48", "R16", "R4"] },
+  { label: "Fixed <i>w</i>", stat: "next_nl", color: "rem", hl: "w", labels: ["Lw", "start", "end"] },
   { label: "All-newline", stat: "marg_nl", color: "rem", hl: "r", labels: ["L48", "L16", "L4", "wide", "narrow"] },
   { label: "Colored by width", stat: "marg_nl", color: "eric", hl: null, labels: [] },
 ];
@@ -950,7 +950,7 @@ function buildControls() {
   playB.setAttribute("aria-label", "Sweep through the horizons");
   dsl = PG.slider(box, { min: 0, max: STAT[fe.stat].D.length - 1, step: 1, value: fe.k, aria: "Forecast horizon D" }, v => { stopSweep(); setK(v, 240); });
   dval = document.createElement("span"); dval.className = "pg-dval"; box.appendChild(dval);
-  segColor = PG.seg(feBox("Color"), [{ value: "rem", label: "Characters remaining" }, { value: "eric", label: "Progress × width" }],
+  segColor = PG.seg(feBox("Color"), [{ value: "rem", label: "Characters remaining" }, { value: "eric", label: "Position × <i>w</i>" }],
     fe.color, v => { fe.color = v; freeShow(0, false); });
 }
 function enterFree() {

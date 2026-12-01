@@ -66,7 +66,7 @@ JS = r"""
     pts: PG.seg(ctlBox("Points"), [{ value: "raw", label: "<span>Raw</span>" }, { value: "lu", label: `<span>${CLU} averages</span>` }, { value: "w", label: `<span>${CW} averages</span>` }],
                 FE.pts, v => { FE.pts = v; apply(); }, "Points"),
     view: PG.seg(ctlBox(null), [{ value: "pca", label: "PCA" }, { value: "fit", label: "Fit to theory" }], FE.view, v => { FE.view = v; apply(); }, "View"),
-    color: PG.seg(ctlBox("Color"), [{ value: "eric", label: "Place × width" }, { value: "tok", label: "Last token" }, { value: "nl", label: "Lines seen" },
+    color: PG.seg(ctlBox("Color"), [{ value: "eric", label: "Position × <i>w</i>" }, { value: "tok", label: "Last token" }, { value: "nl", label: "Lines seen" },
                          { value: "ul", label: "<span><i>U</i> \u2212 <i>L</i></span>" }],
                   FE.color, v => { FE.color = v; apply(); }, "Color"),
   };
@@ -106,7 +106,7 @@ JS = r"""
     views[1].stage.setState([1, 0]); views[1].stage.items[0].innerHTML = head2("Activations", what);
     const fit = FE.view === "fit", r2 = FE.pts === "lu" ? R2LU : FE.pts === "w" ? R2W : null;
     const say = !fit ? "view: PCA of activations"
-      : r2 ? `view: best match to the theory · <b>R² ${r2}</b>` : `view: placed by the ${CLU} averages’ fit`;
+      : r2 ? `view: rotated and scaled to match the theory · <b>R² ${r2}</b>` : `view: placed by the ${CLU} averages’ fit`;
     views[1].stage.readout.innerHTML = say; views[1].stage.readout.style.display = "";
     views[1].frame.setOpacity(fit ? 1 : 0);
     notes.forEach(n => n.lab.setOpacity(0));
@@ -145,6 +145,21 @@ html = re.sub(r'<script async data-explicit-opt-in="true"[^>]*feedback\.js"></sc
 for name in ("function go(", "const STEPS", "const POS", "const THP", "const COL", "let curStep", "const stepSeg", "function camFor(", "function drawKey2("):
     assert name in html, f"input is not the expected step figure: {name} missing"
 assert html.count("</head>") == 1 and html.count("</body>") == 1
+# label edits to the step figure, each checked against its text: the fit is described as in figure 25, to two
+# decimals; step 2's subtitle no longer says "same view" while the view turns; step 5's Theory subtitle says what
+# L = U = w means; and the color map's legend has its full name
+LABEL_EDITS = [
+    ("same dots, same view, turned edge-on<br>", "same dots, rotated so the sheets are seen edge-on<br>", 1),
+    ("view: best match to the theory \\u00b7", "view: rotated and scaled to match the theory \\u00b7", 3),
+    ("R2LU = D.groups.cLU.r2.rigid.toFixed(3), R2W = D.groups.cW.r2.rigid.toFixed(3)",
+     "R2LU = D.groups.cLU.r2.rigid.toFixed(2), R2W = D.groups.cW.r2.rigid.toFixed(2)", 1),
+    ("predictive states once the bounds meet: (<i>c</i>, <i>w</i>), drawn at <i>L</i> = <i>U</i> = <i>w</i>",
+     "predictive states once the width is known (<i>L</i> = <i>U</i> = <i>w</i>)", 1),
+    ('"Place in line × width", KEYSIZE', '"Position in line × width", KEYSIZE', 1),
+]
+for old, new, n in LABEL_EDITS:
+    assert html.count(old) == n, f"label edit: expected {n} of {old!r}, found {html.count(old)}"
+    html = html.replace(old, new)
 html = html.replace("</head>", CSS + "</head>", 1).replace("</body>", JS + "</body>", 1)
 open(OUT, "w", encoding="utf-8").write(html)
 print(f"wrote {os.path.basename(OUT)} ({len(html) / 1e6:.2f} MB)")

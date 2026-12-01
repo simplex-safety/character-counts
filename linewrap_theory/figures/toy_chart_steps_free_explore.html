@@ -947,10 +947,10 @@ function show(k) {
 }
 const STEPS = [
   {"pos": "raw", "color": "eric", "cam": "home", "label": "Raw activations", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "raw activations, top 3 PCs", "say": "view: PCA of activations"},
-  {"pos": "raw", "color": "tok", "cam": "edge", "label": "Colored by last token", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "same dots, same view, turned edge-on<br>colored by the length of the token just read", "say": "view: PCA of activations"},
-  {"pos": "luF", "color": "tok", "cam": "home", "label": "Averaged by (<i>c</i>, <i>L</i>, <i>U</i>)", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "each dot moved to the average of its (<i>c</i>, <i>L</i>, <i>U</i>) group", "say": "view: best match to the theory \u00b7 <b>R\u00b2 __R2LU__</b>"},
-  {"pos": "luF", "color": "nlLU", "cam": "home", "label": "Colored by lines seen", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "same averages, colored by the group\u2019s mean lines seen", "say": "view: best match to the theory \u00b7 <b>R\u00b2 __R2LU__</b>"},
-  {"pos": "wF", "color": "nlLU", "cam": "home", "label": "Averaged by (<i>c</i>, <i>w</i>)", "th": "predictive states once the bounds meet: (<i>c</i>, <i>w</i>), drawn at <i>L</i> = <i>U</i> = <i>w</i>", "ac": "each dot moved to the average of its (<i>c</i>, <i>w</i>) group", "say": "view: best match to the theory \u00b7 <b>R\u00b2 __R2W__</b>"}
+  {"pos": "raw", "color": "tok", "cam": "edge", "label": "Colored by last token", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "same dots, rotated so the sheets are seen edge-on<br>colored by the length of the token just read", "say": "view: PCA of activations"},
+  {"pos": "luF", "color": "tok", "cam": "home", "label": "Averaged by (<i>c</i>, <i>L</i>, <i>U</i>)", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "each dot moved to the average of its (<i>c</i>, <i>L</i>, <i>U</i>) group", "say": "view: rotated and scaled to match the theory \u00b7 <b>R\u00b2 __R2LU__</b>"},
+  {"pos": "luF", "color": "nlLU", "cam": "home", "label": "Colored by lines seen", "th": "predictive state space<span class=\"long\">: the states (<i>c</i>, <i>L</i>, <i>U</i>) an optimal predictor tracks</span><span class=\"short\"> (<i>c</i>, <i>L</i>, <i>U</i>)</span>", "ac": "same averages, colored by the group\u2019s mean lines seen", "say": "view: rotated and scaled to match the theory \u00b7 <b>R\u00b2 __R2LU__</b>"},
+  {"pos": "wF", "color": "nlLU", "cam": "home", "label": "Averaged by (<i>c</i>, <i>w</i>)", "th": "predictive states once the width is known (<i>L</i> = <i>U</i> = <i>w</i>)", "ac": "each dot moved to the average of its (<i>c</i>, <i>w</i>) group", "say": "view: rotated and scaled to match the theory \u00b7 <b>R\u00b2 __R2W__</b>"}
 ];
 const TUNING = PG.query.has("tune");
 let TUNE = {
@@ -1019,7 +1019,7 @@ function note(vi, steps, pos, html, cls = "") { const lab = views[vi].V.label(po
 }
 TIP = i => `<i>c</i> = ${g.c[i]} · <i>L</i> = ${g.L[i]} · <i>U</i> = ${g.U[i]} · <i>w</i> = ${wv[i]} · last token ${g.tok[i]} characters · ${g.nl[i]} lines seen`;
 const head2 = (b, sub) => `<b>${b}</b><span>${sub}</span>`;
-const R2LU = D.groups.cLU.r2.rigid.toFixed(3), R2W = D.groups.cW.r2.rigid.toFixed(3), SH3 = (100 * D.raw.share3).toFixed(1);
+const R2LU = D.groups.cLU.r2.rigid.toFixed(2), R2W = D.groups.cW.r2.rigid.toFixed(2), SH3 = (100 * D.raw.share3).toFixed(1);
 const SAY = { raw: ``,
   lu: `same view as the raw dots`,
   w: `same view as the raw dots`,
@@ -1031,7 +1031,7 @@ function drawKey2(c) {
   key = c === "tok" ? PG.catKey(keyBox, "Last token\u2019s length", [2, 3, 4, 5, 6, 7, 8].map((k, i) => ({ label: String(k), color: TOKC[i] })))
       : c === "nlLU" ? PG.viridisKey(keyBox, "Mean lines seen", Object.assign({ ticks: [1, 3, 5, 7, 9], labels: [1, 3, 5, 7, "9+"], map: nlMap }, BARSIZE))
       : c === "nlW" ? PG.viridisKey(keyBox, "Mean lines seen", Object.assign({ ticks: [7.5, 8, 8.5], labels: [7.5, 8, 8.5], map: nlwMap }, BARSIZE))
-      : PG.ericKey(keyBox, "Place in line × width", KEYSIZE);
+      : PG.ericKey(keyBox, "Position in line × width", KEYSIZE);
   MARK = i => c === "tok" ? key.mark(g.tok[i] - 2) : c === "nlLU" ? key.mark(g.nlLU[i]) : c === "nlW" ? key.mark(g.nlW[i]) : key.mark(g.c[i], g.w[i]);
 }
 function camFor(i, V) {
@@ -1163,7 +1163,7 @@ PG.settle();
     pts: PG.seg(ctlBox("Points"), [{ value: "raw", label: "<span>Raw</span>" }, { value: "lu", label: `<span>${CLU} averages</span>` }, { value: "w", label: `<span>${CW} averages</span>` }],
                 FE.pts, v => { FE.pts = v; apply(); }, "Points"),
     view: PG.seg(ctlBox(null), [{ value: "pca", label: "PCA" }, { value: "fit", label: "Fit to theory" }], FE.view, v => { FE.view = v; apply(); }, "View"),
-    color: PG.seg(ctlBox("Color"), [{ value: "eric", label: "Place × width" }, { value: "tok", label: "Last token" }, { value: "nl", label: "Lines seen" },
+    color: PG.seg(ctlBox("Color"), [{ value: "eric", label: "Position × <i>w</i>" }, { value: "tok", label: "Last token" }, { value: "nl", label: "Lines seen" },
                          { value: "ul", label: "<span><i>U</i> \u2212 <i>L</i></span>" }],
                   FE.color, v => { FE.color = v; apply(); }, "Color"),
   };
@@ -1203,7 +1203,7 @@ PG.settle();
     views[1].stage.setState([1, 0]); views[1].stage.items[0].innerHTML = head2("Activations", what);
     const fit = FE.view === "fit", r2 = FE.pts === "lu" ? R2LU : FE.pts === "w" ? R2W : null;
     const say = !fit ? "view: PCA of activations"
-      : r2 ? `view: best match to the theory · <b>R² ${r2}</b>` : `view: placed by the ${CLU} averages’ fit`;
+      : r2 ? `view: rotated and scaled to match the theory · <b>R² ${r2}</b>` : `view: placed by the ${CLU} averages’ fit`;
     views[1].stage.readout.innerHTML = say; views[1].stage.readout.style.display = "";
     views[1].frame.setOpacity(fit ? 1 : 0);
     notes.forEach(n => n.lab.setOpacity(0));

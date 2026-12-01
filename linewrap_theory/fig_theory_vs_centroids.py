@@ -184,7 +184,7 @@ let placeTimer = 0; const placeSoon = ms => { clearTimeout(placeTimer); placeTim
 addEventListener("resize", () => placeSoon(200));
 // the color key, bottom left of the activations panel
 const keyEl = document.createElement("div"); keyEl.className = "fs-key"; sR.el.appendChild(keyEl);
-const key = PG.ericKey(keyEl, "Place in line × width", { w: 96, h: 54 });
+const key = PG.ericKey(keyEl, "Position in line × width", { w: 96, h: 54 });
 
 // what is on screen
 const cur = { pair: "toy", stg: "early" };
