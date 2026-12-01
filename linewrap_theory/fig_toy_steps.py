@@ -7,12 +7,12 @@
 # final_widgets.py, with the numbers of data/data_toy_chart.json; this script adds the Free explore
 # button and controls to it.
 #
-# Blog figure: figures/final_toy_steps_free_explore.html (figure 22, \label{fig:toy-activations})
+# Blog figure: figures/toy_chart_steps_free_explore.html (figure 22, \label{fig:toy-activations})
 #
 # Inputs:
 #   data/toy_chart_steps.html    the step figure (data inlined)
 # Output:
-#   figures/final_toy_steps_free_explore.html
+#   figures/toy_chart_steps_free_explore.html
 #
 # Usage (from the repo root): uv run --project linewrap_theory linewrap_theory/fig_toy_steps.py [input.html [output.html]]
 # CPU only. Takes about a second.
@@ -20,7 +20,7 @@ import os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "data", "toy_chart_steps.html")
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "figures", "final_toy_steps_free_explore.html")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "figures", "toy_chart_steps_free_explore.html")
 
 CSS = r"""
 <style>

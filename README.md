@@ -134,7 +134,7 @@ File names are those of the figures as embedded in the post.
 | `count_steer_remaining_exact_none_vs_rd_all.png` | `tracing_steering` | `fig_steering_masked.py` |
 | `newline_width_injection.png` | `tracing_steering` | `fig_newline_width_injection.py` |
 | `line-wrap-generator.html` | `linewrap_theory` | none (a hand-written page) |
-| `final_toy_steps_free_explore.html` | `linewrap_theory` | `fig_toy_steps.py` |
+| `toy_chart_steps_free_explore.html` | `linewrap_theory` | `fig_toy_steps.py` |
 | `final_gemma_frames.html` | `linewrap_theory` | `fig_gemma_frames.py` |
 | `final_forecast_steps.html` | `linewrap_theory` | `fig_forecast_steps.py` |
 | `final_theory_layers_steps.html` | `linewrap_theory` | `fig_theory_vs_centroids.py` |
