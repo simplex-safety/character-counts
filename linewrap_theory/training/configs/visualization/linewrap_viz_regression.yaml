@@ -1,0 +1,35 @@
+every: 5000
+pca_every: 20000
+
+# Light/sparse cadence (like linewrap_viz_light) BUT with the global PCA belief-regression
+# plot enabled. Affordable here because each component is a 3-state GHMM (linewrap_clock):
+# the belief tensors / regression are tiny, unlike the exact w30-80 chain.
+visualization_schedule:
+  - [0, 1000, 1000]
+  - [1000, 10000, 5000]
+  - [10000, 100000, 20000]
+  - [100000, null, 50000]
+
+cev:
+  enabled: true
+  colorscale: Archival
+  max_components: 26
+  width: 900
+  height: 600
+  show_rangeslider: true
+belief_regression:
+  enabled: false
+belief_simplex:
+  enabled: false
+projected_simplex:
+  enabled: false
+orthogonality:
+  enabled: false
+# THE plot: first n_pcs PCs of ground-truth belief + the model's regression onto them
+# (global, NOT split per component).
+global_pca_regression:
+  enabled: true
+  n_pcs: 6
+  max_samples: 4000
+  marker_size: 2
+  marker_opacity: 0.6

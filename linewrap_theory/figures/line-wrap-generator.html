@@ -1,0 +1,706 @@
+<!doctype html>
+<!-- CAPTION: **The generator fills each line with tokens until the next one would cross the width w, then emits a newline and starts the next line with that token.** Top: each token is a block c_k characters wide (c₁, …, c₇ have lengths 2, …, 8); the dashed outline is the token that did not fit. Bottom: the resulting token sequence, in which tokens carry no length and w never appears. Widths here are drawn from 20–40 for legibility (20–150 in our toy models). Play steps through the sequence; New draws a new width and sequence. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Line-wrapping generator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --chip: #f3f3f6;
+      --chip-alt: #eaeaf0;
+      --rule: #e6e6eb;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --terra: #c2410c;
+      --terra-soft: rgba(194, 65, 12, 0.055);
+      --terra-line: rgba(194, 65, 12, 0.05);
+      --terra-border: rgba(194, 65, 12, 0.58);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      --serif: "STIX Two Text", "Times New Roman", Times, Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .m {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .m sub {
+      font-size: 0.72em;
+      vertical-align: -0.20em;
+      line-height: 0;
+      font-style: normal;
+      font-weight: 500;
+    }
+
+    .figure {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 12px 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 10px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .sec-label {
+      position: absolute;
+      left: 0;
+      bottom: 2px;
+      font-size: 10.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .ctrl {
+      appearance: none;
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 3px 10px;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl:hover {
+      background: var(--chip);
+      border-color: #d6d6de;
+      color: var(--ink);
+    }
+
+    .ctrl:active {
+      transform: translateY(0.5px);
+    }
+
+    .ctrl.playing {
+      background: var(--chip);
+      border-color: #d6d6de;
+      color: var(--ink);
+    }
+
+    .page {
+      width: 100%;
+    }
+
+    .w-head {
+      position: relative;
+      height: 22px;
+      margin-bottom: 2px;
+    }
+
+    .w-label {
+      position: absolute;
+      bottom: 2px;
+      transform: translateX(-50%);
+      font-size: 14px;
+      line-height: 1;
+      color: var(--ink);
+      user-select: none;
+      transition: left 0.2s ease;
+    }
+
+    /* fixed height: room for the most lines a sequence can have (6) */
+    .stage {
+      position: relative;
+      height: calc(6 * 32px + 5 * 11px + 16px);
+      padding: 6px 0 10px;
+      overflow: hidden;
+    }
+
+    .vline-w {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 0;
+      border-left: 1.5px dashed rgba(29, 29, 31, 0.55);
+      z-index: 1;
+      pointer-events: none;
+      transition: left 0.2s ease;
+    }
+
+    .lines-list {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .line-row {
+      position: relative;
+      height: 32px;
+    }
+
+    .tok-block {
+      position: absolute;
+      top: 0;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      line-height: 1;
+      color: var(--ink);
+      background-color: var(--chip);
+      box-shadow: inset 0 0 0 1px rgba(29, 29, 31, 0.15);
+      border-radius: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .tok-block.alt {
+      background-color: var(--chip);
+    }
+
+    .tok-block.latest {
+      background-color: #ffffff;
+      box-shadow: inset 0 0 0 1.5px rgba(29, 29, 31, 0.6);
+    }
+
+    .cell-grid {
+      background-image: linear-gradient(to right, rgba(29, 29, 31, 0.028) 1px, transparent 1px);
+      background-size: calc(100% / var(--cells, 1)) 100%;
+    }
+
+    .tok-ghost {
+      position: absolute;
+      top: 0;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+      color: var(--terra);
+      background-color: var(--terra-soft);
+      background-image: linear-gradient(to right, var(--terra-line) 1px, transparent 1px);
+      background-size: calc(100% / var(--cells, 1)) 100%;
+      border: 1.5px dashed var(--terra-border);
+      border-radius: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      user-select: none;
+      opacity: 0.72;
+      z-index: 1;
+    }
+
+    .tok-ghost .m {
+      position: relative;
+      background: #fdf7f3;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    .tok-ghost.latest {
+      opacity: 0.72;
+    }
+
+    .ghost-nl {
+      position: absolute;
+      top: 0;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .stream-wrap {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .stream-label {
+      font-size: 10.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      user-select: none;
+    }
+
+    /* fixed height: two rows of chips; older chips drop off the front */
+    .stream-row {
+      height: 53px;
+      overflow: hidden;
+      align-content: flex-start;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stream-chip {
+      appearance: none;
+      font-family: var(--sans);
+      font-size: 12px;
+      height: 24px;
+      padding: 0;
+      border-radius: 4px;
+      background-color: #ffffff;
+      border: 1px solid rgba(29, 29, 31, 0.16);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .stream-chip.tok {
+      width: 30px;
+    }
+
+    .stream-chip.nl {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 0 7px;
+      background: var(--chip);
+      border-color: var(--rule);
+      color: var(--muted);
+    }
+
+    .stream-chip:hover {
+      border-color: rgba(29, 29, 31, 0.45);
+    }
+
+    .stream-chip.current {
+      border-color: rgba(29, 29, 31, 0.6);
+      box-shadow: inset 0 0 0 0.5px rgba(29, 29, 31, 0.6);
+      background-color: #ffffff;
+    }
+
+    .stream-chip.nl.current {
+      background-color: var(--chip-alt);
+    }
+
+    @media (max-width: 560px) {
+      .figure {
+        padding: 14px 12px 16px;
+      }
+      .top-bar {
+        margin-bottom: 6px;
+      }
+      .stage {
+        height: calc(6 * 26px + 5 * 8px + 16px);
+      }
+      .stream-row {
+        height: 49px;
+      }
+      .lines-list {
+        gap: 8px;
+      }
+      .line-row,
+      .tok-block,
+      .tok-ghost,
+      .ghost-nl {
+        height: 26px;
+      }
+      .tok-block,
+      .tok-ghost {
+        font-size: 10px;
+      }
+      .ghost-nl {
+        font-size: 10px;
+        margin-left: 3px;
+      }
+      .stream-wrap {
+        margin-top: 14px;
+        padding-top: 10px;
+      }
+      .stream-chip.tok {
+        width: 26px;
+      }
+      .stream-chip {
+        height: 22px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="figure">
+    <div class="controls" role="toolbar" aria-label="Sequence controls">
+      <button id="btn-play" class="ctrl" type="button">Play</button>
+      <button id="btn-new" class="ctrl" type="button">New</button>
+    </div>
+
+    <div class="page">
+      <div class="w-head">
+        <span class="sec-label">wrapped text</span>
+        <span id="label-w" class="w-label"></span>
+      </div>
+      <div class="stage">
+        <div id="line-w" class="vline-w" aria-hidden="true"></div>
+        <div id="lines-list" class="lines-list"></div>
+      </div>
+    </div>
+
+    <div class="stream-wrap">
+      <div class="stream-label">token sequence</div>
+      <div id="stream-row" class="stream-row" aria-label="Token sequence"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const W_MIN = 20;
+      const W_MAX = 40;
+      const AXIS_MAX = 51;
+      const DEFAULT_SEED = 400;
+
+      const TOKENS = [
+        { k: 1, len: 2 },
+        { k: 2, len: 3 },
+        { k: 3, len: 4 },
+        { k: 4, len: 5 },
+        { k: 5, len: 6 },
+        { k: 6, len: 7 },
+        { k: 7, len: 8 }
+      ];
+
+      function tokSym(k) {
+        return '<span class="m">c<sub>' + k + '</sub></span>';
+      }
+
+      function makeRng(seed) {
+        let s = seed >>> 0;
+        return function () {
+          s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function generateSequence(seed) {
+        const rng = makeRng(seed);
+        const w = W_MIN + Math.floor(rng() * (W_MAX - W_MIN + 1));
+        const events = [];
+        let c = 0;
+        let lineIdx = 0;
+        let wraps = 0;
+        let postWrap = 0;
+
+        for (let iter = 0; iter < 160; iter++) {
+          const tok = TOKENS[Math.floor(rng() * TOKENS.length)];
+          if (c + tok.len <= w) {
+            events.push({
+              fit: true,
+              token: tok,
+              lineIdx: lineIdx,
+              cBefore: c,
+              cAfter: c + tok.len
+            });
+            c += tok.len;
+          } else {
+            if (wraps >= 5) break; // cap at 6 lines so the fixed-height page always fits
+            const cPrev = c;
+            lineIdx += 1;
+            events.push({
+              fit: false,
+              token: tok,
+              lineIdx: lineIdx,
+              cBefore: cPrev,
+              cAfter: tok.len
+            });
+            c = tok.len;
+            wraps += 1;
+          }
+
+          if (wraps >= 5) {
+            postWrap += 1;
+            if (postWrap >= 3) break;
+          }
+        }
+
+        let defaultStep = events.length;
+        let wrapsSeen = 0;
+        for (let i = 0; i < events.length; i++) {
+          if (!events[i].fit) {
+            wrapsSeen += 1;
+            if (wrapsSeen === 3) {
+              defaultStep = i + 1;
+              break;
+            }
+          }
+        }
+
+        return { seed: seed, w: w, events: events, defaultStep: defaultStep };
+      }
+
+      function computeState(seq, step) {
+        const clamped = Math.max(0, Math.min(step, seq.events.length));
+        let latestWrapLineIdx = -1;
+        let hasEvents = false;
+
+        const lines = [{ tokens: [], c: 0, ended: false, ghost: null }];
+        const stream = [];
+
+        for (let i = 0; i < clamped; i++) {
+          const ev = seq.events[i];
+          hasEvents = true;
+
+          if (ev.fit) {
+            const cur = lines[lines.length - 1];
+            cur.tokens.push({
+              k: ev.token.k,
+              len: ev.token.len,
+              start: cur.c
+            });
+            cur.c = ev.cAfter;
+
+            stream.push({
+              kind: "tok",
+              k: ev.token.k,
+              len: ev.token.len,
+              stepIndex: i + 1,
+              isCurrentGroup: i === clamped - 1
+            });
+          } else {
+            const prevLine = lines[lines.length - 1];
+            prevLine.ended = true;
+            prevLine.ghost = {
+              start: ev.cBefore,
+              k: ev.token.k,
+              len: ev.token.len
+            };
+            latestWrapLineIdx = lines.length - 1;
+
+            lines.push({
+              tokens: [{ k: ev.token.k, len: ev.token.len, start: 0 }],
+              c: ev.cAfter,
+              ended: false,
+              ghost: null
+            });
+
+            stream.push({
+              kind: "nl",
+              k: null,
+              len: 0,
+              stepIndex: i + 1,
+              isCurrentGroup: false
+            });
+            stream.push({
+              kind: "tok",
+              k: ev.token.k,
+              len: ev.token.len,
+              stepIndex: i + 1,
+              isCurrentGroup: i === clamped - 1
+            });
+          }
+        }
+
+        return {
+          step: clamped,
+          lines: lines,
+          stream: stream,
+          hasEvents: hasEvents,
+          latestWrapLineIdx: latestWrapLineIdx
+        };
+      }
+
+      const el = {
+        btnPlay: document.getElementById("btn-play"),
+        btnNew: document.getElementById("btn-new"),
+        labelW: document.getElementById("label-w"),
+        lineW: document.getElementById("line-w"),
+        linesList: document.getElementById("lines-list"),
+        streamRow: document.getElementById("stream-row")
+      };
+
+      let currentSeed = DEFAULT_SEED;
+      let seq = generateSequence(currentSeed);
+      let step = seq.defaultStep;
+      let playTimer = null;
+
+      function pct(chars) {
+        return ((chars / AXIS_MAX) * 100).toFixed(4) + "%";
+      }
+
+      function stopPlay() {
+        if (playTimer !== null) {
+          clearInterval(playTimer);
+          playTimer = null;
+        }
+        el.btnPlay.textContent = "Play";
+        el.btnPlay.classList.remove("playing");
+      }
+
+      function startPlay() {
+        if (step >= seq.events.length) {
+          step = 0;
+          render();
+        }
+        el.btnPlay.textContent = "Pause";
+        el.btnPlay.classList.add("playing");
+        playTimer = setInterval(function () {
+          if (step < seq.events.length) {
+            step += 1;
+            render();
+          } else {
+            stopPlay();
+          }
+        }, 720);
+      }
+
+      function render() {
+        const st = computeState(seq, step);
+
+        el.labelW.style.left = pct(seq.w);
+        el.labelW.innerHTML = '<span class="m">w</span> = ' + seq.w;
+        el.lineW.style.left = pct(seq.w);
+
+        el.linesList.innerHTML = "";
+        const activeLineIdx = st.lines.length - 1;
+        st.lines.forEach(function (line, idx) {
+          const row = document.createElement("div");
+          row.className = "line-row";
+
+          line.tokens.forEach(function (tok, tIdx) {
+            const b = document.createElement("div");
+            const isLatest =
+              st.hasEvents &&
+              idx === activeLineIdx &&
+              tIdx === line.tokens.length - 1;
+            b.className =
+              "tok-block cell-grid" +
+              (tIdx % 2 === 1 ? " alt" : "") +
+              (isLatest ? " latest" : "");
+            b.style.left = pct(tok.start);
+            b.style.width = pct(tok.len);
+            b.style.setProperty("--cells", String(tok.len));
+            b.innerHTML = tokSym(tok.k);
+            row.appendChild(b);
+          });
+
+          if (line.ghost) {
+            const g = document.createElement("div");
+            g.className = "tok-ghost" + (idx === st.latestWrapLineIdx ? " latest" : "");
+            g.style.left = pct(line.ghost.start);
+            g.style.width = pct(line.ghost.len);
+            g.style.setProperty("--cells", String(line.ghost.len));
+            g.innerHTML = tokSym(line.ghost.k);
+            row.appendChild(g);
+
+            const nl = document.createElement("span");
+            nl.className = "ghost-nl";
+            nl.style.left = pct(line.ghost.start + line.ghost.len);
+            nl.textContent = "↵";
+            row.appendChild(nl);
+          }
+
+          el.linesList.appendChild(row);
+        });
+
+        el.streamRow.innerHTML = "";
+        st.stream.forEach(function (item) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          if (item.kind === "nl") {
+            chip.className = "stream-chip nl" + (item.isCurrentGroup ? " current" : "");
+            chip.textContent = "↵";
+          } else {
+            chip.className = "stream-chip tok" + (item.isCurrentGroup ? " current" : "");
+            chip.innerHTML = tokSym(item.k);
+          }
+          chip.addEventListener("click", function () {
+            stopPlay();
+            step = item.stepIndex;
+            render();
+          });
+          el.streamRow.appendChild(chip);
+        });
+
+        // keep the row at a fixed height: if the chips overflow, drop the oldest and mark the cut
+        const rowH = el.streamRow.clientHeight;
+        let cut = false;
+        while (el.streamRow.scrollHeight > rowH + 1 && el.streamRow.children.length > 2) {
+          el.streamRow.removeChild(el.streamRow.children[cut ? 1 : 0]);
+          if (!cut) {
+            const more = document.createElement("span");
+            more.className = "stream-chip nl";
+            more.style.cursor = "default";
+            more.textContent = "…";
+            el.streamRow.insertBefore(more, el.streamRow.firstChild);
+            cut = true;
+          }
+        }
+      }
+
+      el.btnPlay.addEventListener("click", function () {
+        if (playTimer !== null) {
+          stopPlay();
+        } else {
+          startPlay();
+        }
+      });
+
+      // New. The width is the generator's first draw, and that draw moves by only 1664525 / 2^32 = 0.00039 when the
+      // seed goes up by one, so stepping the seed by 1 kept the same w for about 120 clicks in a row. Scramble the
+      // seed instead (the 32-bit finalizer of MurmurHash3), and skip a draw that repeats the width on screen.
+      function mix32(x) {
+        x = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+        x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35);
+        return (x ^ (x >>> 16)) >>> 0;
+      }
+      let draws = 0;
+
+      el.btnNew.addEventListener("click", function () {
+        stopPlay();
+        let next;
+        do {
+          draws += 1;
+          next = generateSequence(mix32(DEFAULT_SEED + draws));
+        } while (next.w === seq.w);
+        seq = next;
+        currentSeed = seq.seed;
+        step = seq.defaultStep;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

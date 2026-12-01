@@ -1,0 +1,41 @@
+name: nonergodic_linewrap_10x
+instance:
+  _target_: simplexity.generative_processes.builder.build_nonergodic_process_from_spec
+  components:
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 10}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 11}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 12}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 13}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 14}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 15}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 16}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 17}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 18}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 19}
+  component_weights: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+  device: ${device}
+
+base_vocab_size: ???
+bos_token: ???
+eos_token: null
+vocab_size: ???

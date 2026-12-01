@@ -1,0 +1,17 @@
+num_steps: 50000
+batch_size: 512
+gradient_accumulation_steps: 1   # set >1 for grad accum (effective batch = batch_size * this)
+log_cheap_every: 100
+log_expensive_every: 1000
+log_activations_every: 1000
+evaluate_every: 500
+checkpoint_every: 5000
+validation_multiplier: 0.5
+analysis_batch_size: 2048
+
+checkpoint_schedule:
+  - [0, 10, 1]
+  - [10, 100, 10]
+  - [100, 1000, 100]
+  - [1000, 5000, 500]
+  - [5000, 50001, 5000]   # end is EXCLUSIVE — 50001 so the final step-50000 weights are saved as models/50000

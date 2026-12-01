@@ -1,0 +1,21 @@
+name: hooked_transformer
+instance:
+  _target_: transformer_lens.HookedTransformer
+  cfg:
+    _target_: transformer_lens.HookedTransformerConfig
+    d_model: 64
+    d_head: ${div:${.d_model},${.n_heads}}   # 64 / 8 = 8
+    n_heads: 8
+    n_layers: 4
+    n_ctx: 512
+    d_mlp: ${mult:${.d_model},4}             # 64 * 4 = 256
+    d_vocab: ???
+    act_fn: "gelu"
+    gated_mlp: true
+    normalization_type: "RMS"
+    positional_embedding_type: "rotary"
+    initializer_range: 0.02
+    device: ${device}
+    seed: ${weight_init_seed}
+
+load_checkpoint_step: null

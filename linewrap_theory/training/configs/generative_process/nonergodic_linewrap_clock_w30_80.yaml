@@ -1,0 +1,89 @@
+name: nonergodic_linewrap_clock_w30_80
+instance:
+  _target_: simplexity.generative_processes.builder.build_nonergodic_process_from_spec
+  components:
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 30}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 32}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 34}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 36}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 38}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 40}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 42}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 44}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 46}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 48}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 50}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 52}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 54}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 56}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 58}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 60}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 62}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 64}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 66}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 68}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 70}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 72}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 74}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 76}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 78}
+    - component_type: ghmm
+      process_name: linewrap_clock
+      process_params: {w: 80}
+  component_weights: [0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462]
+  device: ${device}
+
+base_vocab_size: ???
+bos_token: ???
+eos_token: null
+vocab_size: ???

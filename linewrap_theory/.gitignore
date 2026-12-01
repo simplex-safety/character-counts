@@ -1,0 +1,16 @@
+# Large arrays and intermediate pages: regenerate them with the scripts (README, "Data").
+# (*.npz, *.npy and *.pt are ignored by the repository's root .gitignore.)
+data/_published/
+data/gemma_corpus/
+data/gemma_cw_harvest*/
+data/raw_vs_centroid_data.json
+data/linewrap_blog_explorer_*.html
+data/linewrap_rawcent_align_blog_*.html
+data/blog_*_reference.json
+data/norm_export/
+training/mlruns/
+mlruns/
+
+# Exceptions, committed: the theory chart of the (c, w) states (0.5 MB) and the toy checkpoint (1.1 MB)
+!data/cache_hazard_wc.npz
+!toy_model/4847f627/weights.pt

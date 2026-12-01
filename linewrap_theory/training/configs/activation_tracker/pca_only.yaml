@@ -1,0 +1,12 @@
+name: tracker_pca_only
+instance:
+  _target_: simplexity.activations.activation_tracker.ActivationTracker
+  analyses:
+    pca:
+      instance:
+        _target_: simplexity.activations.activation_analyses.PcaAnalysis
+        n_components: null
+        last_token_only: false
+        concat_layers: false
+        use_probs_as_weights: false
+        skip_deduplication: true

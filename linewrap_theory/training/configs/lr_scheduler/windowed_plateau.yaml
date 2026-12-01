@@ -1,0 +1,12 @@
+name: windowed_plateau
+instance:
+  _target_: simplexity.optimization.lr_schedulers.WindowedReduceLROnPlateau
+  window_size: 10
+  update_every: 100
+  mode: min
+  factor: 0.7
+  patience: 100
+  threshold: 1e-4
+  threshold_mode: rel
+  cooldown: 200
+  min_lr: 1e-7

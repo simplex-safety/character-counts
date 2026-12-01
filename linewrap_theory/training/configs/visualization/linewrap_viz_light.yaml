@@ -1,0 +1,30 @@
+every: 5000
+pca_every: 20000
+
+# Sparse schedule: heavy belief/PCA passes are expensive at ctx512 x ~1.5k states,
+# so run them rarely.
+visualization_schedule:
+  - [0, 1000, 1000]
+  - [1000, 10000, 5000]
+  - [10000, 100000, 20000]
+  - [100000, null, 50000]
+
+cev:
+  enabled: true
+  colorscale: Archival
+  max_components: 26
+  width: 900
+  height: 600
+  show_rangeslider: true
+belief_regression:
+  enabled: false
+belief_simplex:
+  enabled: false
+projected_simplex:
+  enabled: false
+orthogonality:
+  enabled: false
+# Disabled: requires the belief-regression analysis, which we drop here
+# (pca_only activation_tracker). PCA -> CEV + colored PCA grid remain.
+global_pca_regression:
+  enabled: false

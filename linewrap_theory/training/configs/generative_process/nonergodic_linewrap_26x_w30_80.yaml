@@ -1,0 +1,89 @@
+name: nonergodic_linewrap_26x_w30_80
+instance:
+  _target_: simplexity.generative_processes.builder.build_nonergodic_process_from_spec
+  components:
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 30}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 32}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 34}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 36}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 38}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 40}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 42}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 44}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 46}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 48}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 50}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 52}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 54}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 56}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 58}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 60}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 62}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 64}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 66}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 68}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 70}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 72}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 74}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 76}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 78}
+    - component_type: hmm
+      process_name: linewrap
+      process_params: {w_max: 80}
+  component_weights: [0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462, 0.038462]
+  device: ${device}
+
+base_vocab_size: ???
+bos_token: ???
+eos_token: null
+vocab_size: ???

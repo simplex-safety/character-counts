@@ -1,0 +1,10 @@
+# The prose corpus and the documents built from it (README, "Data")
+data/english.txt
+data/docs.jsonl
+data/docs_cells.jsonl
+
+# Harvested activations, cell sums, steering results (regenerate with the harvest and run scripts;
+# *.npz, *.npy and *.pt are also ignored at the repository root)
+data/cache/
+data/results/
+*.mm

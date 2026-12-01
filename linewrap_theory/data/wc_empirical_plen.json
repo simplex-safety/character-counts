@@ -1,0 +1,5 @@
+{
+  "_note": "Empirical token/word-length distribution p(len) for the 1-15-char 'wc' toys (runs 2cdc585b d8h2 and 6acc0e3e d32h4 'chars 1-15 empirical' in wc_toy_viewer_standalone.html) — the toy approximation of Gemma's line-wrap task. From Kyle 2026-09-14. Rounded values sum to 1.0002; normalize before use.",
+  "chars": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  "p":     [0.136, 0.061, 0.174, 0.215, 0.155, 0.090, 0.061, 0.046, 0.027, 0.018, 0.010, 0.004, 0.002, 0.001, 0.0002]
+}

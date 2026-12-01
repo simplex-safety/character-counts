@@ -1,0 +1,38 @@
+defaults:
+  - mlflow: databricks
+  - logging: mlflow_logger
+  - generative_process: nonergodic_linewrap_w20_150_c2_8
+  - persistence: mlflow_persister
+  - predictive_model: transformer_d128_ctx512_4L_modern
+  - optimizer: pytorch_adam
+  - lr_scheduler: reduce_lr_on_plateau
+  - metric_tracker@training_metric_tracker: default
+  - metric_tracker@eval_metric_tracker: loss_only
+  - activation_tracker: pca_only
+  - visualization: linewrap_viz_light
+  - training: schedule_50K
+  - _self_
+
+# Run A: OLD model (d128) on the full exact-HMM w20-150 mixture, WITH a width holdout.
+# Belief-free trainer (train_simple.py): train on widths 20-150 EXCEPT eval_w_maxes;
+# eval/loss stays in-distribution (trained widths), eval/loss_heldout probes the held-out widths.
+experiment_name: scriptorium/
+run_name: linewrap_w20_150_d128_holdout_ctx512_rope_${now:%Y%m%d_%H%M%S}
+device: auto
+seed: 0
+eval_seed: 1000000000
+weight_init_seed: null
+
+# Interspersed held-out widths (neighbors trained) -> interpolation-to-unseen-width test.
+eval_w_maxes: [45, 70, 95, 120, 145]
+
+analysis_every: 2000
+pca_layers: null
+training:
+  batch_size: 256
+  analysis_batch_size: 64
+
+tags:
+  research_step: linewrap_w20_150_d128_holdout_ctx512_rope
+  retention: keep
+experiment_tags: null

@@ -3,8 +3,9 @@
 Code for the blog post and paper **"What does it take to find a feature manifold?"** (Michaud, Ray,
 Chaudhari, Shai, 2026): a case study of how language models represent character count, how sparse
 autoencoders tile that representation, whether clustering SAE latents can rediscover it, a periodic
-character count representation on hexadecimal strings, and joint representations of character count
-with line number and line width.
+character count representation on hexadecimal strings, joint representations of character count
+with line number and line width, and a theoretical account of the count x width sheet with toy
+transformers.
 
 The repository is organised so that each figure in the post can be traced to the script that makes
 it. Most experiments use Gemma-2-9B and the Gemma Scope SAEs.
@@ -19,10 +20,11 @@ it. Most experiments use Gemma-2-9B and the Gemma Scope SAEs.
 | [`hex_periodic/`](hex_periodic/) | "A novel periodic character count representation" | The community of periodic latents, hex centroids, Fourier analysis, universality across models |
 | [`hex_periodic_ablations/`](hex_periodic_ablations/) | "Causal role of periodic representations" | Ablating the period-8 and period-4 planes |
 | [`joint_centroids/`](joint_centroids/) | "Centroids in multiple variables", "Visualizing model computation across layer", "Centroids can subtly mix together features" | Centroids by line number x count and by width x count; width 150 versus 200 |
+| [`linewrap_theory/`](linewrap_theory/) | "A theoretical account of the count x width sheet" and the appendix "Technical details of the predictive-generator analysis and toy models of the count x width manifold" | The synthetic line-wrap process, its predictive states and forecast embeddings, the toy transformer, and the toy-versus-Gemma comparisons |
+| [`tracing_steering/`](tracing_steering/) | Appendix "Tracing and steering c, r, and w" | Linear probes, the variance decomposition with its nulls, width-conditioned count steering with newline-attention masks, and the width injection at newline tokens |
 
-The code for the section "A theoretical account of the count x width sheet" (synthetic line-wrap
-processes, toy transformers) and for the appendix "Tracing and steering c, r, and w" (linear
-probes, variance decomposition, steering) is not yet in this repository.
+`linewrap_theory/` is its own uv project (Python 3.12, pinned versions), because its published
+files reproduce byte for byte only with those versions; its README gives the commands.
 
 Each directory has a README with a table of its figures, the commands that produce them in order,
 and a "Setup as implemented" section that states the corpus, the tokens included, the layers and
@@ -41,13 +43,15 @@ versions the experiments were run with.
 Other requirements:
 
 - A GPU for the scripts named `harvest_*.py` and `run_*.py`. Gemma-2-9B is run in `bfloat16`; the
-  largest harvest keeps a further 7 GB of accumulators on the GPU.
+  largest harvest keeps a further 7 GB of accumulators on the GPU (outside `tracing_steering/`, whose
+  harvests keep more; see its README).
 - Hugging Face access to the gated models (`google/gemma-2-9b`, the other Gemma checkpoints and
   `meta-llama/Llama-3.1-8B`). The Gemma Scope SAEs, the Project Gutenberg dataset
   (`agentlans/project-gutenberg-top100`) and `monology/pile-uncopyrighted` are public.
 - `ffmpeg` for `joint_centroids/make_hero_video.py`.
 - The static figures (PNG/PDF) are set in Times New Roman or Nimbus Roman. Without either font
-  matplotlib substitutes another serif and the layout shifts by a pixel or two.
+  matplotlib substitutes another serif and the layout shifts by a pixel or two. The figures in
+  `tracing_steering/` are set in STIX, which ships with matplotlib.
 
 ## Running things
 
@@ -81,7 +85,8 @@ the figure scripts inline into the interactive HTML figures. The HTML figures ar
 - **Centroids.** A centroid is the mean residual stream vector over all tokens in a group (for
   example, all tokens with the same character count).
 - **Documents** are run one per forward pass, with a BOS token for models that use one
-  (`models.yaml`).
+  (`models.yaml`). The Gemma-2-9B harvests in `linewrap_theory/` and the experiments in
+  `tracing_steering/` run batches of 16 (see their READMEs).
 
 ## Figure index
 
@@ -123,8 +128,16 @@ File names are those of the figures as embedded in the post.
 | `fourier-heatmaps-hex-vs-prose-gemma-2-9b-gemma-4-31b-qwen3-8b.png` | `hex_periodic` | `fig_heatmaps_hex_vs_prose.py` |
 | `hex-fourier-heatmaps-all-models.png` | `hex_periodic` | `fig_heatmaps_all_models.py` |
 | `fourier-heatmaps-digits-hex-letters-gemma-2-9b.html` | `hex_periodic` | `fig_heatmaps_digits_hex_letters.py` |
-| `probe_r2_by_layer.png`, `variance_explained_by_layer.png`, `count_steer_width_agnostic.png`, `count_steer_remaining_exact_none_vs_rd_all.png`, `newline_width_injection.png` | not yet in this repository | |
-| `line-wrap-generator.html`, `toy_chart_steps.html`, `final_gemma_frames.html`, `final_forecast_inset.html`, `final_theory_layers.html` | not yet in this repository | |
+| `probe_r2_by_layer.png` | `tracing_steering` | `fig_probe_r2.py` |
+| `variance_explained_by_layer.png` | `tracing_steering` | `fig_variance_explained.py` |
+| `count_steer_width_agnostic.png` | `tracing_steering` | `fig_steering_width_agnostic.py` |
+| `count_steer_remaining_exact_none_vs_rd_all.png` | `tracing_steering` | `fig_steering_masked.py` |
+| `newline_width_injection.png` | `tracing_steering` | `fig_newline_width_injection.py` |
+| `line-wrap-generator.html` | `linewrap_theory` | none (a hand-written page) |
+| `final_toy_steps_free_explore.html` | `linewrap_theory` | `fig_toy_steps.py` |
+| `final_gemma_frames.html` | `linewrap_theory` | `fig_gemma_frames.py` |
+| `final_forecast_steps.html` | `linewrap_theory` | `fig_forecast_steps.py` |
+| `final_theory_layers_steps.html` | `linewrap_theory` | `fig_theory_vs_centroids.py` |
 
 The two figures of days and months (`days_months_years_3d.html`, `days_months_planes_3d.html`)
 reproduce data from Engels et al. (2024) and are not built by this repository.
@@ -145,6 +158,8 @@ minutes on one GPU.
 One large array is published: the co-activation count matrix from the harvest over The Pile
 (1.07 GB) is attached to the release `data-v1`, so the community-detection sweeps can be run
 without repeating that harvest. The download command is in `sae_clustering/README.md`, "Data".
+Three Gemma-2-9B arrays behind the figures of `linewrap_theory/` are attached to the release
+`linewrap-theory-data-v1` (`linewrap_theory/README.md`, "Data").
 
 Activations are computed in `bfloat16` and are not bit-identical across GPU models. A harvest
 repeated on different hardware reproduces token counts exactly, selects the same SAE latents, and
