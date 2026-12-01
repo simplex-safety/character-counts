@@ -1,26 +1,25 @@
-"""Pass 2: the exact token-level count-preserving null (the null the paper's text describes), with real
-99th percentiles, in the full residual space (d = 3584).
-
-For every stream and every half-sample of variance_by_grouping.py, the tokens of the kept cells
-(0 <= k - c < 40, >= 100 tokens per cell in every half) are pooled by character count c.  One null draw
-reassigns each pool's tokens to that pool's cells uniformly at random, keeping every cell's token
-count fixed (the design is untouched; only which tokens sit at which width changes).  From the
-reassigned cell sums: between-group sum of squares for each grouping (count c, width k, remaining
-k - c, sanity k + c), divided by the observed total (so the count grouping reproduces the observed
-value exactly: its pools never change) and by the draw's own total.  1000 draws per (stream, half).
-
-Checks written to the output: observed cell sums against pass 1 (harvest_cells.py).
-
-Streams: 0..42 as in hidden_states (42 is post final RMSNorm) plus "raw" (the pre-norm output of the
-last block, captured with a hook).  Captures 8 streams per forward pass (bf16, lossless for the
-model's bf16 activations).
-
---pool rem runs the mirror null instead: tokens reassigned among the cells with the same number of
-characters remaining (k - c), cell sizes fixed; for the remaining grouping the threshold then equals the
-observed value.  Output: data/results/token_nulls_rem.npz.
-
-Usage (from the repo root):  uv run tracing_steering/harvest_token_nulls.py --gpu 0 [--pool rem]
-"""
+# Pass 2: the exact token-level count-preserving null (the null the paper's text describes), with real
+# 99th percentiles, in the full residual space (d = 3584).
+#
+# For every stream and every half-sample of variance_by_grouping.py, the tokens of the kept cells
+# (0 <= k - c < 40, >= 100 tokens per cell in every half) are pooled by character count c.  One null draw
+# reassigns each pool's tokens to that pool's cells uniformly at random, keeping every cell's token
+# count fixed (the design is untouched; only which tokens sit at which width changes).  From the
+# reassigned cell sums: between-group sum of squares for each grouping (count c, width k, remaining
+# k - c, sanity k + c), divided by the observed total (so the count grouping reproduces the observed
+# value exactly: its pools never change) and by the draw's own total.  1000 draws per (stream, half).
+#
+# Checks written to the output: observed cell sums against pass 1 (harvest_cells.py).
+#
+# Streams: 0..42 as in hidden_states (42 is post final RMSNorm) plus "raw" (the pre-norm output of the
+# last block, captured with a hook).  Captures 8 streams per forward pass (bf16, lossless for the
+# model's bf16 activations).
+#
+# --pool rem runs the mirror null instead: tokens reassigned among the cells with the same number of
+# characters remaining (k - c), cell sizes fixed; for the remaining grouping the threshold then equals the
+# observed value.  Output: data/results/token_nulls_rem.npz.
+#
+# Usage (from the repo root):  uv run tracing_steering/harvest_token_nulls.py --gpu 0 [--pool rem]
 
 from __future__ import annotations
 

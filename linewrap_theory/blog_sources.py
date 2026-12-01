@@ -1,31 +1,29 @@
-r"""
-Shared loaders for the blog manifold widgets — the (c, w) centroid clouds of
-the trained models in their own count-weighted top-6 PC frames, plus the
-sampled raw activations, all keyed by (c, true width w).
-
-The pooling recipes are copied VERBATIM from the layer-2 version of toy_chart_fits.py (not in this repository)
-(which stays the original L2post builder, untouched) so the two widgets show
-the same cells; [recipe: make_rawcent_align_blog_L2] marks the copies.
-
-Every loader returns a dict:
-    label, family ('u28' = token lengths 2-8, widths 20-150, uniform p;
-                   'emp' = lengths 1-15 empirical p, widths 20-150),
-    c, w      int arrays (cells), cnt  weights (counts or occupancy mass),
-    X6        (N, 6) cells in the source's own count-weighted PCs,
-    cdims     how many of those columns are real (6; 3 for Gemma L10, whose
-              export carries the centroid-PCA top-3 only — columns 3..5 zero),
-    ev3       top-3 share of the cells' variance in that frame,
-    noise     split-half noise share or None,
-    pm        P(newline next) per cell or None,
-    raw       None or dict(c, w, L, U, n, p, X6 (M, 6), dims) — dims = 6, or
-              3 when only the top-3 are known (Gemma's exports), in which case
-              columns 3..5 are zero and the raw cloud is only meaningful in
-              the source's own frame (or, for L10, in any frame of its 3-D cells).
-
-Layer: load_toy / load_wctoy take lnum (2 = L2post, the default; 1 = L1post,
-whose labels get a " · L1post" suffix). Gemma: load_gemma() = L15 (the L2
-partner), load_gemma_l10() = L10 (the L1 partner).
-"""
+# Shared loaders for the blog manifold widgets — the (c, w) centroid clouds of
+# the trained models in their own count-weighted top-6 PC frames, plus the
+# sampled raw activations, all keyed by (c, true width w).
+#
+# The pooling recipes are copied VERBATIM from the layer-2 version of toy_chart_fits.py (not in this repository)
+# (which stays the original L2post builder, untouched) so the two widgets show
+# the same cells; [recipe: make_rawcent_align_blog_L2] marks the copies.
+#
+# Every loader returns a dict:
+#     label, family ('u28' = token lengths 2-8, widths 20-150, uniform p;
+#                    'emp' = lengths 1-15 empirical p, widths 20-150),
+#     c, w      int arrays (cells), cnt  weights (counts or occupancy mass),
+#     X6        (N, 6) cells in the source's own count-weighted PCs,
+#     cdims     how many of those columns are real (6; 3 for Gemma L10, whose
+#               export carries the centroid-PCA top-3 only — columns 3..5 zero),
+#     ev3       top-3 share of the cells' variance in that frame,
+#     noise     split-half noise share or None,
+#     pm        P(newline next) per cell or None,
+#     raw       None or dict(c, w, L, U, n, p, X6 (M, 6), dims) — dims = 6, or
+#               3 when only the top-3 are known (Gemma's exports), in which case
+#               columns 3..5 are zero and the raw cloud is only meaningful in
+#               the source's own frame (or, for L10, in any frame of its 3-D cells).
+#
+# Layer: load_toy / load_wctoy take lnum (2 = L2post, the default; 1 = L1post,
+# whose labels get a " · L1post" suffix). Gemma: load_gemma() = L15 (the L2
+# partner), load_gemma_l10() = L10 (the L1 partner).
 import base64
 import os
 

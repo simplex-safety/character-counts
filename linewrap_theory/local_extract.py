@@ -29,8 +29,8 @@ def load_process(run):
 
 
 def belief_LU(emit, char_in_line, token_chars, wmin, wmax, newline):
-    """Exact (L, U) interval per emitted position from the observed token stream
-    (matches scratchpads/linewrap_interval_predictor.py): a fitting token raises
+    """Exact (L, U) interval per emitted position from the observed token stream:
+    a fitting token raises
     L to the new position; a newline enters pending; the deferred token lowers
     U to t_of + c_k - 1. Returns (L, U) int arrays shaped like emit."""
     B, T = emit.shape

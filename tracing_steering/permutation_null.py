@@ -1,11 +1,10 @@
-"""Permutation null (labels shuffled over all kept cells, cell vector and weight moving together) in the
-full residual space, per stream and half, via the weighted Gram matrix of the centred cell means:
-a label shuffle leaves the total unchanged, and the between-group sum of squares of a grouping is
-sum_g (w_g^T G w_g) / W_g with w_g the weights of the cells labelled g.  Same halves, kept cells and
-1000 draws as the permutation null of variance_by_grouping.py (computed there in a rank-384 basis).
-
-Usage (from the repo root):  uv run tracing_steering/permutation_null.py --gpu 0
-"""
+# Permutation null (labels shuffled over all kept cells, cell vector and weight moving together) in the
+# full residual space, per stream and half, via the weighted Gram matrix of the centred cell means:
+# a label shuffle leaves the total unchanged, and the between-group sum of squares of a grouping is
+# sum_g (w_g^T G w_g) / W_g with w_g the weights of the cells labelled g.  Same halves, kept cells and
+# 1000 draws as the permutation null of variance_by_grouping.py (computed there in a rank-384 basis).
+#
+# Usage (from the repo root):  uv run tracing_steering/permutation_null.py --gpu 0
 
 from __future__ import annotations
 

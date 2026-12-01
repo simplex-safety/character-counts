@@ -1,14 +1,13 @@
-"""Export the curves of run_count_steering.py as the small JSON behind fig_steering_masked.py and
-fig_steering_width_agnostic.py: only the numbers the figures draw.
-
-Per variant (data/results/<tag>/): for the "exact" treatment (reads whose next word is exactly ELL
-characters) the P(newline) curve of every injected width against r* = w* - c* (native points,
-c* < w*), the clean value, and the true-width reference curves (w = 60, 90, 120, same mask)
-against their own w - c.  Also the all-reads treatment.
-
-Usage (from the repo root):  uv run tracing_steering/export_steering_figure_data.py [--tags none,rd_all,...]
-Writes: tracing_steering/data/count_steer_remaining_masked.json
-"""
+# Export the curves of run_count_steering.py as the small JSON behind fig_steering_masked.py and
+# fig_steering_width_agnostic.py: only the numbers the figures draw.
+#
+# Per variant (data/results/<tag>/): for the "exact" treatment (reads whose next word is exactly ELL
+# characters) the P(newline) curve of every injected width against r* = w* - c* (native points,
+# c* < w*), the clean value, and the true-width reference curves (w = 60, 90, 120, same mask)
+# against their own w - c.  Also the all-reads treatment.
+#
+# Usage (from the repo root):  uv run tracing_steering/export_steering_figure_data.py [--tags none,rd_all,...]
+# Writes: tracing_steering/data/count_steer_remaining_masked.json
 
 from __future__ import annotations
 

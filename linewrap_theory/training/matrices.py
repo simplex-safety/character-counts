@@ -3,8 +3,7 @@
 Registers `linewrap` (exact line-wrap HMM), `linewrap_clock` (rank-3 soft GHMM approximation),
 and `linewrap_coarse` (k-stage coarse-graining of the exact chain) into simplexity's
 matrix-function registries on import.
-See predicted_geometry/linewrap_generators.md for the full derivation (predicted_geometry/linewrap_clock.md is a
-terse operator cheat-sheet).
+The exact HMM is the one written out in the post's technical appendix.
 """
 import numpy as np
 import jax.numpy as jnp
@@ -120,7 +119,7 @@ def linewrap_clock(L: float | None = None, K: float = 1.5, token_chars=(1, 2, 3)
     a single raised cosine (soft wrap), and the newline operator resets the phase to 0 (fresh
     line). Vocab = len(token_chars) char-tokens + 1 newline, identical to `linewrap`, but only
     3 states regardless of line width -- a *soft* approximation (gentle ramp, not the exact
-    step; full discussion in predicted_geometry/linewrap_generators.md).
+    step).
 
     Returned in simplexity's [symbol, from, to] convention (the column operators T_x[to,from]
     transposed). The net operator sum_x T[x] has principal eigenvalue 1 with right eigenvector
@@ -266,9 +265,8 @@ def linewrap_coarse(w: int, k: int, token_chars=(1, 2, 3)) -> Array:
     the next stage with probability ~ c/m (m = bucket width), can jump several stages when c > m,
     and the newline is entered into buffer B_k from a stage with probability ~ p_k * c_k / m --
     token- and position-dependent, exactly the exact chain's mechanism, just bucketed. From B_k the
-    chain deterministically re-emits token k into the first stage, preserving the carry-over. See
-    predicted_geometry/linewrap_generators.md section 5. Recovers `linewrap` exactly when k = w + 1 (one position
-    per stage).
+    chain deterministically re-emits token k into the first stage, preserving the carry-over.
+    Recovers `linewrap` exactly when k = w + 1 (one position per stage).
 
     Vocab = len(token_chars) + 1 (char tokens + newline), identical to `linewrap`. Returned in
     [symbol, from, to] form; new states are the k stages (0..k-1) then the n buffers (k..k+n-1).

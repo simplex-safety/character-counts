@@ -1,46 +1,45 @@
-"""Width-conditioned count steering in Gemma-2-9B, with the model's attention to newline tokens
-optionally masked out.
-
-Same experiment as blog_count_steer.py (Gemma-2-9B, English wrapped at width 90, additive rank-8 sheet
-patch at layers 10-14, arms w' = 30..120 + pooled + norm-matched random), plus one knob: at a chosen
-set of layers, queries are forbidden from attending to any *previous* newline token (a token attends to
-itself as usual). Newline tokens = every token whose decoded text starts with "\n" (the same set used
-for the P(newline) readout).
-
-The question it answers: the w' = 120 arm shows a secondary bump where the injected count reaches the
-documents' true width (c* ~ 90, r* = 30). If that bump comes from the model still reading the width
-evidence at previous newline tokens, it should shrink when the read token cannot attend to them.
-
-Two mask scopes (--mask-scope):
-  read     "prefill, then mask": every context token is processed with normal attention; only the
-           query at the READ position (the token whose P(newline) we record) is forbidden from
-           attending to newline keys.  Cuts the direct newline -> read-token pathway and nothing
-           else.
-  all      every query at the masked layers is forbidden from attending to earlier newline tokens
-           (a token still attends to itself), so the context representations change too.
-
-Mask layers (--mask-layers):
-  none     unmasked: the reproduction of blog_count_steer.py's run
-  0-41     all layers
-  10-41    from the first patched layer on: the early count computation is intact
-  15-41    only after the patched band
-
-Implementation: a pre-hook on the top-level model records the batch's newline positions; a pre-
-hook on each masked layer's self_attn edits the attention mask it receives (bool sdpa mask, float
-eager mask, or None = build one).  For the read scope the read positions are recorded by a thin
-wrapper around boundary_steer.pnl_at().  The steering code of blog_count_steer.py is otherwise
-imported unchanged.  The true-width reference curves under the read scope are collected one read
-position per sequence (collect_refs_single_read), so they have exactly the same semantics as the
-steered reads.
-
-Needs data/english.txt and the width-conditioned means of harvest_width_count_means.py.
-Writes data/results/<tag>/.
-
-Usage (from the repo root), the two variants the post shows:
-  uv run tracing_steering/run_count_steering.py --gpu 0 --mask-scope all  --mask-layers none --tag none
-  uv run tracing_steering/run_count_steering.py --gpu 0 --tag none --mask-scope all --only-random-nm
-  uv run tracing_steering/run_count_steering.py --gpu 0 --mask-scope read --mask-layers 0-41 --tag rd_all
-"""
+# Width-conditioned count steering in Gemma-2-9B, with the model's attention to newline tokens
+# optionally masked out.
+#
+# Same experiment as blog_count_steer.py (Gemma-2-9B, English wrapped at width 90, additive rank-8 sheet
+# patch at layers 10-14, arms w' = 30..120 + pooled + norm-matched random), plus one knob: at a chosen
+# set of layers, queries are forbidden from attending to any *previous* newline token (a token attends to
+# itself as usual). Newline tokens = every token whose decoded text starts with "\n" (the same set used
+# for the P(newline) readout).
+#
+# The question it answers: the w' = 120 arm shows a secondary bump where the injected count reaches the
+# documents' true width (c* ~ 90, r* = 30). If that bump comes from the model still reading the width
+# evidence at previous newline tokens, it should shrink when the read token cannot attend to them.
+#
+# Two mask scopes (--mask-scope):
+#   read     "prefill, then mask": every context token is processed with normal attention; only the
+#            query at the READ position (the token whose P(newline) we record) is forbidden from
+#            attending to newline keys.  Cuts the direct newline -> read-token pathway and nothing
+#            else.
+#   all      every query at the masked layers is forbidden from attending to earlier newline tokens
+#            (a token still attends to itself), so the context representations change too.
+#
+# Mask layers (--mask-layers):
+#   none     unmasked: the reproduction of blog_count_steer.py's run
+#   0-41     all layers
+#   10-41    from the first patched layer on: the early count computation is intact
+#   15-41    only after the patched band
+#
+# Implementation: a pre-hook on the top-level model records the batch's newline positions; a pre-
+# hook on each masked layer's self_attn edits the attention mask it receives (bool sdpa mask, float
+# eager mask, or None = build one).  For the read scope the read positions are recorded by a thin
+# wrapper around boundary_steer.pnl_at().  The steering code of blog_count_steer.py is otherwise
+# imported unchanged.  The true-width reference curves under the read scope are collected one read
+# position per sequence (collect_refs_single_read), so they have exactly the same semantics as the
+# steered reads.
+#
+# Needs data/english.txt and the width-conditioned means of harvest_width_count_means.py.
+# Writes data/results/<tag>/.
+#
+# Usage (from the repo root), the two variants the post shows:
+#   uv run tracing_steering/run_count_steering.py --gpu 0 --mask-scope all  --mask-layers none --tag none
+#   uv run tracing_steering/run_count_steering.py --gpu 0 --tag none --mask-scope all --only-random-nm
+#   uv run tracing_steering/run_count_steering.py --gpu 0 --mask-scope read --mask-layers 0-41 --tag rd_all
 
 from __future__ import annotations
 

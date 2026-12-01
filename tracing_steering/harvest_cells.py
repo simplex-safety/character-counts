@@ -1,22 +1,21 @@
-"""Pass 1: per-(width k, count c) cell sums of Gemma-2-9B's residual stream, split by passage group.
-
-A copy of collect_cells.py (Marmik Chaudhari's pass 1) with the same documents, labels, passage
-groups, accumulation and output layout (so variance_by_grouping.py runs unchanged on the output), plus
-two additions:
-
-  sumsq.npy        float64 (S, N_GROUPS * n_cells)  sum of squared norms ||x||^2 of the tokens in
-                   each cell, per stream: gives the within-cell (token-level) variance, i.e. how
-                   noisy each cell mean is.
-  sums_rawlast.npy float32 (N_GROUPS * n_cells, d)  cell sums of the RAW output of the last decoder
-                   block.  In this transformers version hidden_states[-1] is overwritten with the
-                   output of the final RMSNorm (utils/output_capturing.py, tie_last_hidden_states),
-                   so stream S-1 of sums.npy is post-norm; this file holds the pre-norm residual.
-  sumsq_rawlast.npy float64 (N_GROUPS * n_cells,)
-
-Outputs go to tracing_steering/data/cache/gemma-cells/ (config.cells_cache_dir).
-
-Usage (from the repo root):  uv run tracing_steering/harvest_cells.py --gpu 0
-"""
+# Pass 1: per-(width k, count c) cell sums of Gemma-2-9B's residual stream, split by passage group.
+#
+# A copy of collect_cells.py (Marmik Chaudhari's pass 1) with the same documents, labels, passage
+# groups, accumulation and output layout (so variance_by_grouping.py runs unchanged on the output), plus
+# two additions:
+#
+#   sumsq.npy        float64 (S, N_GROUPS * n_cells)  sum of squared norms ||x||^2 of the tokens in
+#                    each cell, per stream: gives the within-cell (token-level) variance, i.e. how
+#                    noisy each cell mean is.
+#   sums_rawlast.npy float32 (N_GROUPS * n_cells, d)  cell sums of the RAW output of the last decoder
+#                    block.  In this transformers version hidden_states[-1] is overwritten with the
+#                    output of the final RMSNorm (utils/output_capturing.py, tie_last_hidden_states),
+#                    so stream S-1 of sums.npy is post-norm; this file holds the pre-norm residual.
+#   sumsq_rawlast.npy float64 (N_GROUPS * n_cells,)
+#
+# Outputs go to tracing_steering/data/cache/gemma-cells/ (config.cells_cache_dir).
+#
+# Usage (from the repo root):  uv run tracing_steering/harvest_cells.py --gpu 0
 
 from __future__ import annotations
 

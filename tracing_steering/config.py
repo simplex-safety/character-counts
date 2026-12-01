@@ -1,24 +1,23 @@
-"""Shared constants for the blog layer-probe figure.
-
-Recreates the blog's Figure 2 — held-out ridge-probe R² for character count c, line
-width k and chars remaining k − c, on the residual stream after every block — for both
-models, with proper error bars (passage-level train/test resampling).
-
-Design (paper-grade):
-  * every English passage (data/english.txt, 256 proses) is greedily
-    word-wrapped at 3 widths, one drawn per width band (20-63 / 64-107 / 108-150), so
-    width coverage is uniform and decorrelated from content;
-  * a token is labeled iff it sits entirely on a line ≥ 2 (chars-since-newline defined)
-    and contains no newline; c = chars through the END of the token since the last
-    newline (offset-mapping exact, the repo convention); k = the document's nominal
-    wrap width; r = k − c;
-  * probes are plain ridge regressions on the raw residual stream (per-dim standardized
-    with train stats, y centered), α chosen on an inner passage-level validation split,
-    refit on the full train half, scored as held-out R²;
-  * error bars = mean ± 1 s.d. over N_SPLITS independent passage-level 50/50
-    train/test splits (passage-level: the same prose at another width can never leak
-    across the split).
-"""
+# Shared constants for the blog layer-probe figure.
+#
+# Recreates the blog's Figure 2 — held-out ridge-probe R² for character count c, line
+# width k and chars remaining k − c, on the residual stream after every block — for both
+# models, with proper error bars (passage-level train/test resampling).
+#
+# Design (paper-grade):
+#   * every English passage (data/english.txt, 256 proses) is greedily
+#     word-wrapped at 3 widths, one drawn per width band (20-63 / 64-107 / 108-150), so
+#     width coverage is uniform and decorrelated from content;
+#   * a token is labeled iff it sits entirely on a line ≥ 2 (chars-since-newline defined)
+#     and contains no newline; c = chars through the END of the token since the last
+#     newline (offset-mapping exact, the repo convention); k = the document's nominal
+#     wrap width; r = k − c;
+#   * probes are plain ridge regressions on the raw residual stream (per-dim standardized
+#     with train stats, y centered), α chosen on an inner passage-level validation split,
+#     refit on the full train half, scored as held-out R²;
+#   * error bars = mean ± 1 s.d. over N_SPLITS independent passage-level 50/50
+#     train/test splits (passage-level: the same prose at another width can never leak
+#     across the split).
 
 from __future__ import annotations
 

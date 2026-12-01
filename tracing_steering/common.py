@@ -1,18 +1,17 @@
-"""Shared utilities for the multilingual character-count manifold experiment.
-
-The experiment studies the character-count manifold (chars since last newline) that
-language models form on word-wrapped prose, and how that manifold changes when the
-*language* changes — both by translating the same content (FLORES-200 parallel data)
-and by switching to genuinely native prose in the target language (Wikipedia).
-
-Key design points handled here:
-  * Language-aware word wrapping.  English / French wrap at word (space) boundaries;
-    Chinese has no spaces, so it wraps at character boundaries.
-  * Exact char-count labelling via fast-tokenizer offset mappings.  This is robust to
-    byte-level BPE splitting a single CJK character across multiple tokens (a problem
-    for any decode-and-count scheme): we read char counts straight off the original
-    string, then map them onto tokens by their character span.
-"""
+# Shared utilities for the multilingual character-count manifold experiment.
+#
+# The experiment studies the character-count manifold (chars since last newline) that
+# language models form on word-wrapped prose, and how that manifold changes when the
+# *language* changes — both by translating the same content (FLORES-200 parallel data)
+# and by switching to genuinely native prose in the target language (Wikipedia).
+#
+# Key design points handled here:
+#   * Language-aware word wrapping.  English / French wrap at word (space) boundaries;
+#     Chinese has no spaces, so it wraps at character boundaries.
+#   * Exact char-count labelling via fast-tokenizer offset mappings.  This is robust to
+#     byte-level BPE splitting a single CJK character across multiple tokens (a problem
+#     for any decode-and-count scheme): we read char counts straight off the original
+#     string, then map them onto tokens by their character span.
 
 from __future__ import annotations
 

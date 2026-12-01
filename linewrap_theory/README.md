@@ -200,12 +200,17 @@ Not committed (`*.npz` is ignored by git); regenerate with the scripts:
 | `data/cache_gemma_l10_frames.npz` | 0.76 MB | the figure-23 chain (GPU), or the release below |
 | `data/gemma2_9b_cw_L10.npz`, `data/gemma2_9b_cw_L15.npz` | 13 MB each | the release below |
 
-The three Gemma-2-9B arrays are attached to the release `linewrap-theory-data-v1`, so the figure data can
-be rebuilt without a GPU:
+The three Gemma-2-9B arrays (27 MB in all) are attached to the release `linewrap-theory-data-v1`, so the
+figure data can be rebuilt without a GPU. From the repository root:
 
 ```
-gh release download linewrap-theory-data-v1 --repo simplex-safety/character-counts --dir linewrap_theory/data
+for f in gemma2_9b_cw_L10.npz gemma2_9b_cw_L15.npz cache_gemma_l10_frames.npz; do
+  curl -L -o linewrap_theory/data/$f \
+    https://github.com/simplex-safety/character-counts/releases/download/linewrap-theory-data-v1/$f
+done
 ```
+
+The release notes give each file's size and SHA-256.
 
 ## Reproducibility
 

@@ -1,23 +1,22 @@
-"""Collect the residual stream at every labeled token for the blog layer-probe figure.
-
-Per model, reads data/docs.jsonl and writes tracing_steering/data/cache/<model>/
-    acts.mm      fp16 memmap of shape (L+1, n_tokens, d)
-                 stream 0 = embedding output, stream l = residual after block l-1
-    labels.npz   c, K, r, doc_id, passage per token  (+ per-doc bookkeeping)
-    meta.json    shapes / model id
-
-A token is labeled iff it contains no newline, sits on a line ≥ 2 (a newline precedes
-it, so chars-since-newline is defined) and c ≤ K (drops the rare longer-than-K
-single-word line).  c = chars through the END of the token since the last newline,
-exact via fast-tokenizer offset mappings.
-
-data/docs.jsonl holds the 768 probe documents (each of the 256 passages wrapped at one width drawn from
-each of the bands 20-63, 64-107 and 108-150). The script that built it is not in this repository
-(README, "Setup as implemented").
-
-Usage (from the repo root):  uv run tracing_steering/harvest_probe_activations.py --model gemma --gpu 0
-        [--limit 20 --tag smoke]
-"""
+# Collect the residual stream at every labeled token for the blog layer-probe figure.
+#
+# Per model, reads data/docs.jsonl and writes tracing_steering/data/cache/<model>/
+#     acts.mm      fp16 memmap of shape (L+1, n_tokens, d)
+#                  stream 0 = embedding output, stream l = residual after block l-1
+#     labels.npz   c, K, r, doc_id, passage per token  (+ per-doc bookkeeping)
+#     meta.json    shapes / model id
+#
+# A token is labeled iff it contains no newline, sits on a line ≥ 2 (a newline precedes
+# it, so chars-since-newline is defined) and c ≤ K (drops the rare longer-than-K
+# single-word line).  c = chars through the END of the token since the last newline,
+# exact via fast-tokenizer offset mappings.
+#
+# data/docs.jsonl holds the 768 probe documents (each of the 256 passages wrapped at one width drawn from
+# each of the bands 20-63, 64-107 and 108-150). The script that built it is not in this repository
+# (README, "Setup as implemented").
+#
+# Usage (from the repo root):  uv run tracing_steering/harvest_probe_activations.py --model gemma --gpu 0
+#         [--limit 20 --tag smoke]
 
 from __future__ import annotations
 

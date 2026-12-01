@@ -1,40 +1,39 @@
-"""Boundary-aligned counterfactual count sweep (Qwen3-8B-Base, multilingual prose).
-
-In this directory only two pieces of this module are used, by blog_count_steer.py and
-run_count_steering.py: the read selection (build_read_batches) and the newline readout (pnl_at).
-Its own sweep, described below, is not part of the post.
-
-Question: when we inject a donor language's count-state corresponding to "the line would
-overflow now," does the (English) recipient start predicting a newline at the width boundary?
-
-Patch = additive **donor count-delta** in the donor's condition-centered count subspace (no raw
-activations, so language/content offsets are NOT injected — only the count *direction*):
-
-    v_{D,l,t}(Δ) = U_{D,l} U_{D,l}ᵀ ( μ_{D,l}(c_t + Δ) − μ_{D,l}(c_t) )
-    h'_{l,t}     = h_{l,t} + α · v_{D,l,t}(Δ)
-
-  • D ∈ {English, French, Arabic, random};   U_{D,l} = rank-r donor count subspace at layer l
-  • c_t = recipient token's TRUE char-count;  Δ = k_injected − c_final (same Δ across the window
-    ⇒ consistent local count trajectory)
-  • patched at the last `window` recipient tokens before the prediction, layers {12,14,16,20}
-    together, with steering strength α.
-
-Readout at the final token:  P_NL = Σ_{v∈newline tokens} P(v).  Averaged across prompts in
-logit space:  display σ( E_i[ logit P_NL,i(x) ] ).
-
-x-axis = counterfactual *projected line length*  x = k_injected + ℓ_next, where ℓ_next is the
-char length of the recipient's clean next non-newline token.  The width boundary "next word no
-longer fits" is then exactly x = W (not raw k), so we sweep x on a grid and set per-prompt
-k_injected = x − ℓ_next,i  (aligns every prompt's boundary at W).
-
-Methodology: count + line-width + next-token-length linebreak mechanism (Anthropic linebreaks);
-condition-centered low-rank count subspace substitution (rank-6 intervention); causal-mediation
-indirect effect measured in logit space (Meng 2022 / Vig 2020).  Controls: norm-matched random
-direction; bootstrap CIs over prompts; no extrapolation beyond cached k.
-
-Usage (one recipient per process so they fan out across GPUs):
-  uv run tracing_steering/boundary_steer.py --gpu 0 --recipient english
-"""
+# Boundary-aligned counterfactual count sweep (Qwen3-8B-Base, multilingual prose).
+#
+# In this directory only two pieces of this module are used, by blog_count_steer.py and
+# run_count_steering.py: the read selection (build_read_batches) and the newline readout (pnl_at).
+# Its own sweep, described below, is not part of the post.
+#
+# Question: when we inject a donor language's count-state corresponding to "the line would
+# overflow now," does the (English) recipient start predicting a newline at the width boundary?
+#
+# Patch = additive **donor count-delta** in the donor's condition-centered count subspace (no raw
+# activations, so language/content offsets are NOT injected — only the count *direction*):
+#
+#     v_{D,l,t}(Δ) = U_{D,l} U_{D,l}ᵀ ( μ_{D,l}(c_t + Δ) − μ_{D,l}(c_t) )
+#     h'_{l,t}     = h_{l,t} + α · v_{D,l,t}(Δ)
+#
+#   • D ∈ {English, French, Arabic, random};   U_{D,l} = rank-r donor count subspace at layer l
+#   • c_t = recipient token's TRUE char-count;  Δ = k_injected − c_final (same Δ across the window
+#     ⇒ consistent local count trajectory)
+#   • patched at the last `window` recipient tokens before the prediction, layers {12,14,16,20}
+#     together, with steering strength α.
+#
+# Readout at the final token:  P_NL = Σ_{v∈newline tokens} P(v).  Averaged across prompts in
+# logit space:  display σ( E_i[ logit P_NL,i(x) ] ).
+#
+# x-axis = counterfactual *projected line length*  x = k_injected + ℓ_next, where ℓ_next is the
+# char length of the recipient's clean next non-newline token.  The width boundary "next word no
+# longer fits" is then exactly x = W (not raw k), so we sweep x on a grid and set per-prompt
+# k_injected = x − ℓ_next,i  (aligns every prompt's boundary at W).
+#
+# Methodology: count + line-width + next-token-length linebreak mechanism (Anthropic linebreaks);
+# condition-centered low-rank count subspace substitution (rank-6 intervention); causal-mediation
+# indirect effect measured in logit space (Meng 2022 / Vig 2020).  Controls: norm-matched random
+# direction; bootstrap CIs over prompts; no extrapolation beyond cached k.
+#
+# Usage (one recipient per process so they fan out across GPUs):
+#   uv run tracing_steering/boundary_steer.py --gpu 0 --recipient english
 
 from __future__ import annotations
 

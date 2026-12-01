@@ -1,14 +1,12 @@
-"""
-Shared pieces of the standalone widget builders in this directory.
-
-eric_color_js()   the JavaScript of Eric's 2-D progress × width colormap
-                  (hlsToRgb + ericColor), read from widgets/eric_color.js. Every builder injects it into its page instead of
-                  splicing it out of a previously built widget, so no build
-                  depends on another build's output. The Python reference is
-                  mss_core.eric_colors.
-inject_eric()     insert that JavaScript right after a marker comment inside a
-                  page's <script> (the builders' /*==XX-MATH-END==*/ markers).
-"""
+# Shared pieces of the standalone widget builders in this directory.
+#
+# eric_color_js()   the JavaScript of Eric's 2-D progress × width colormap
+#                   (hlsToRgb + ericColor), read from widgets/eric_color.js. Every builder injects it into its page instead of
+#                   splicing it out of a previously built widget, so no build
+#                   depends on another build's output. The Python reference is
+#                   mss_core.eric_colors.
+# inject_eric()     insert that JavaScript right after a marker comment inside a
+#                   page's <script> (the builders' /*==XX-MATH-END==*/ markers).
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))

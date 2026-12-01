@@ -1,19 +1,18 @@
-"""Accumulate per-(k, c) cell sums of the residual stream, split by passage group.
-
-Per model, writes tracing_steering/data/cache/<model>-cells/
-    sums.npy     fp32 (S, N_GROUPS * n_cells, d)   S = n_layers + 1 streams
-                 (float64 accumulation on GPU, cast on save)
-    counts.npy   int64 (N_GROUPS, n_cells) tokens per cell per passage group
-    meta.json    shapes / cell grid
-
-Cells are (width k, count c) with c = 1..k over the CELL_WIDTHS grid.  Sums over
-disjoint passage groups add, so cell means for any half-sample of passages are exact.
-Token labels are those of harvest_probe_activations.py (line ≥ 2, no newline in token, c ≤ k).
-harvest_cells.py, which imports cell_index_map from here, is the version the figure used.
-
-Usage (from the repo root):  uv run tracing_steering/collect_cells.py --model gemma --gpu 0
-        [--limit 200 --tag smoke]
-"""
+# Accumulate per-(k, c) cell sums of the residual stream, split by passage group.
+#
+# Per model, writes tracing_steering/data/cache/<model>-cells/
+#     sums.npy     fp32 (S, N_GROUPS * n_cells, d)   S = n_layers + 1 streams
+#                  (float64 accumulation on GPU, cast on save)
+#     counts.npy   int64 (N_GROUPS, n_cells) tokens per cell per passage group
+#     meta.json    shapes / cell grid
+#
+# Cells are (width k, count c) with c = 1..k over the CELL_WIDTHS grid.  Sums over
+# disjoint passage groups add, so cell means for any half-sample of passages are exact.
+# Token labels are those of harvest_probe_activations.py (line ≥ 2, no newline in token, c ≤ k).
+# harvest_cells.py, which imports cell_index_map from here, is the version the figure used.
+#
+# Usage (from the repo root):  uv run tracing_steering/collect_cells.py --model gemma --gpu 0
+#         [--limit 200 --tag smoke]
 
 from __future__ import annotations
 

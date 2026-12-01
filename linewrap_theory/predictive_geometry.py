@@ -1,59 +1,57 @@
-r"""
-predictive_geometry.py — how the (t, L, U) chart relates to prediction space.
-
-Exact tools on top of mss_core.LinewrapMSS. Everything here covers futures of
-ALL lengths (no horizon truncation) unless a horizon k is an explicit input.
-
-  backward_span(mss)        orthonormal basis of span{T_f 1 : all futures f},
-                            built by Krylov closure on the unifilar MSS
-                            generator. Two states induce the same distribution
-                            over all infinite futures iff their indicator
-                            difference is orthogonal to this span — i.e. iff
-                            their span coordinates (columns of the basis)
-                            coincide.
-  equivalence_census(mss)   partition of the enumerated states into
-                            predictive-equivalence classes, plus a kind for
-                            every nontrivial pair:
-                              'merge'  distinct underlying beliefs, identical
-                                       futures (the doomed-zone gluing;
-                                       normal mode)
-                              'alias'  literally the same belief wearing two
-                                       register labels (pending mode: the
-                                       generator's buffers do not remember the
-                                       wrap position, so all-overflow pending
-                                       states with different t coincide)
-  doomed_seed_pairs(mss)    the analytic rule: same-(L, U) states, both with
-                            t > U - c_min, merge (both modes; needs
-                            U - L <= c_min - 2 to be nonempty). Verified
-                            complete for DENSE token-length sets; for gappy
-                            sets (e.g. tok (3,4)) merges also propagate
-                            backward through predecessors, so the rule is a
-                            seed / lower bound there.
-  tv_ladder(mss, ks)        exact total-variation distance between the JOINT
-                            distributions over length-k futures, for every
-                            state pair, at each k. Monotone nondecreasing in
-                            k; its k->inf zero set is exactly the census.
-  kernel_ladder(mss, ks)    collision-kernel cosine dissimilarity via the
-                            recursion G_k = sum_x T_x G_{k-1} T_x^T. Cheap at
-                            any horizon, but Renyi-2 weighting makes it
-                            non-monotone at large k (low-collision-entropy
-                            widths dominate the kernel); use tv_ladder when
-                            the limit matters.
-
-Verified facts reproduced by the self-test (uv run --project linewrap_theory python
-predictive_geometry.py):
-
-  * tok (2,3), widths 5..9:  N = 93, backward-span dim = 35 = sum_w w,
-    census = 10 nontrivial pairs: 5 'merge' (t = w-1 vs w at known width) +
-    5 'alias' (their pending shadows); doomed_seed_pairs matches exactly.
-  * tok (1,2), widths 5..9:  census empty (a length-1 token is the finest
-    ruler tick: nothing merges).
-  * tok (3,4), widths 7..10 (gappy): census strictly contains the seed rule
-    (backward propagation, e.g. t = 3 vs 4 at known width 8).
-  * TV ladder: zero at every k on merged pairs; monotone in k; the showcase
-    pair (2,5,5) vs (2,6,6) has TV_1 = 0 (identical next-token predictions)
-    yet TV_k -> 1 (mutually singular futures).
-"""
+# predictive_geometry.py — how the (t, L, U) chart relates to prediction space.
+#
+# Exact tools on top of mss_core.LinewrapMSS. Everything here covers futures of
+# ALL lengths (no horizon truncation) unless a horizon k is an explicit input.
+#
+#   backward_span(mss)        orthonormal basis of span{T_f 1 : all futures f},
+#                             built by Krylov closure on the unifilar MSS
+#                             generator. Two states induce the same distribution
+#                             over all infinite futures iff their indicator
+#                             difference is orthogonal to this span — i.e. iff
+#                             their span coordinates (columns of the basis)
+#                             coincide.
+#   equivalence_census(mss)   partition of the enumerated states into
+#                             predictive-equivalence classes, plus a kind for
+#                             every nontrivial pair:
+#                               'merge'  distinct underlying beliefs, identical
+#                                        futures (the doomed-zone gluing;
+#                                        normal mode)
+#                               'alias'  literally the same belief wearing two
+#                                        register labels (pending mode: the
+#                                        generator's buffers do not remember the
+#                                        wrap position, so all-overflow pending
+#                                        states with different t coincide)
+#   doomed_seed_pairs(mss)    the analytic rule: same-(L, U) states, both with
+#                             t > U - c_min, merge (both modes; needs
+#                             U - L <= c_min - 2 to be nonempty). Verified
+#                             complete for DENSE token-length sets; for gappy
+#                             sets (e.g. tok (3,4)) merges also propagate
+#                             backward through predecessors, so the rule is a
+#                             seed / lower bound there.
+#   tv_ladder(mss, ks)        exact total-variation distance between the JOINT
+#                             distributions over length-k futures, for every
+#                             state pair, at each k. Monotone nondecreasing in
+#                             k; its k->inf zero set is exactly the census.
+#   kernel_ladder(mss, ks)    collision-kernel cosine dissimilarity via the
+#                             recursion G_k = sum_x T_x G_{k-1} T_x^T. Cheap at
+#                             any horizon, but Renyi-2 weighting makes it
+#                             non-monotone at large k (low-collision-entropy
+#                             widths dominate the kernel); use tv_ladder when
+#                             the limit matters.
+#
+# Verified facts reproduced by the self-test (uv run --project linewrap_theory python
+# predictive_geometry.py):
+#
+#   * tok (2,3), widths 5..9:  N = 93, backward-span dim = 35 = sum_w w,
+#     census = 10 nontrivial pairs: 5 'merge' (t = w-1 vs w at known width) +
+#     5 'alias' (their pending shadows); doomed_seed_pairs matches exactly.
+#   * tok (1,2), widths 5..9:  census empty (a length-1 token is the finest
+#     ruler tick: nothing merges).
+#   * tok (3,4), widths 7..10 (gappy): census strictly contains the seed rule
+#     (backward propagation, e.g. t = 3 vs 4 at known width 8).
+#   * TV ladder: zero at every k on merged pairs; monotone in k; the showcase
+#     pair (2,5,5) vs (2,6,6) has TV_1 = 0 (identical next-token predictions)
+#     yet TV_k -> 1 (mutually singular futures).
 
 import numpy as np
 from itertools import combinations

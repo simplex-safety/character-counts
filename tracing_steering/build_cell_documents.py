@@ -1,10 +1,9 @@
-"""Build the cell-geometry documents: every passage wrapped at every grid width.
-
-k = 15, 20, ..., 150 (28 widths) × 256 passages → 7168 docs, so every (k, c) cell of
-the (width, count) grid is populated by every passage.
-
-Usage (from the repo root):  uv run tracing_steering/build_cell_documents.py
-"""
+# Build the cell-geometry documents: every passage wrapped at every grid width.
+#
+# k = 15, 20, ..., 150 (28 widths) × 256 passages → 7168 docs, so every (k, c) cell of
+# the (width, count) grid is populated by every passage.
+#
+# Usage (from the repo root):  uv run tracing_steering/build_cell_documents.py
 
 from __future__ import annotations
 

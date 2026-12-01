@@ -1,31 +1,29 @@
-r"""
-Core library: the line-wrap minimal sufficient statistic (MSS) as a native
-generator, its prediction-space gauges, and (c, w) centroid machinery.
-
-The MSS (docs/Line-wrap Generators.md section 1) is s = (t, L, U, mode):
-a character counter t, a width-interval [L, U] on which the posterior is the
-prior restricted (a staircase-weighted interval in pending mode), and a
-normal/pending flag. Its update is unifilar (deterministic per symbol) and its
-emission law is the exact Bayes predictive, so
-
-    T[x, s, s'] = P(x | s) * 1[s' = update(s, x)]
-
-is a nonnegative row-stochastic generator on the BFS-reachable causal states —
-the epsilon-machine of the nonergodic width mixture. Every prediction-space
-embedding here is a linear read off that generator:
-
-    card[s, h, x]   = P(X_{h+1} = x | s)          (forecast card, horizon H)
-    hazard[s, h]    = card[s, h, NL]              (newline schedule = hazard gauge)
-    fpass[s, h]     = P(first NL at step h+1 | s) (first-passage / survival gauge)
-
-No Hankel machinery is needed: the MSS is already a minimal *presentation*, and
-the gauges are direct matrix reads, not rank factorizations. (Hankel re-enters
-only if you want canonical linear-algebraic coordinates of the *process* or
-minimal GHMMs — neither is required to embed the statistic by what it predicts.)
-
-Conventions match matrices.py / the docs: row states, T[x, from, to],
-belief updates eta -> eta T_x. Newline is the LAST symbol.
-"""
+# Core library: the line-wrap minimal sufficient statistic (MSS) as a native
+# generator, its prediction-space gauges, and (c, w) centroid machinery.
+#
+# The MSS (the post's appendix on the predictive-generator analysis) is s = (t, L, U, mode):
+# a character counter t, a width-interval [L, U] on which the posterior is the
+# prior restricted (a staircase-weighted interval in pending mode), and a
+# normal/pending flag. Its update is unifilar (deterministic per symbol) and its
+# emission law is the exact Bayes predictive, so
+#
+#     T[x, s, s'] = P(x | s) * 1[s' = update(s, x)]
+#
+# is a nonnegative row-stochastic generator on the BFS-reachable causal states —
+# the epsilon-machine of the nonergodic width mixture. Every prediction-space
+# embedding here is a linear read off that generator:
+#
+#     card[s, h, x]   = P(X_{h+1} = x | s)          (forecast card, horizon H)
+#     hazard[s, h]    = card[s, h, NL]              (newline schedule = hazard gauge)
+#     fpass[s, h]     = P(first NL at step h+1 | s) (first-passage / survival gauge)
+#
+# No Hankel machinery is needed: the MSS is already a minimal *presentation*, and
+# the gauges are direct matrix reads, not rank factorizations. (Hankel re-enters
+# only if you want canonical linear-algebraic coordinates of the *process* or
+# minimal GHMMs — neither is required to embed the statistic by what it predicts.)
+#
+# Conventions match matrices.py / the docs: row states, T[x, from, to],
+# belief updates eta -> eta T_x. Newline is the LAST symbol.
 from __future__ import annotations
 
 from collections import deque

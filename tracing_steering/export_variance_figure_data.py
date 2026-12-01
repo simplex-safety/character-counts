@@ -1,22 +1,21 @@
-"""Write data/variance_explained_by_layer_corrected.json: the numbers of the variance figure, with the
-count-preserving null recomputed exactly, in the Plotly-trace layout of the original interactive
-figure (fig_variance_explained.py draws it).
-
-  Observed           between-group share of the (c, k) cell-mean variance, full residual space
-                     (variance_by_grouping.py projects onto a rank-384 basis first; the two differ by <= 0.01)
-  Permutation null   99th percentile, labels shuffled over all cells, full space (permutation_null.py)
-  Count-preserving   99th percentile of the exact token-level shuffle within each count (harvest_token_nulls.py),
-                     as a share of the OBSERVED total.  Omitted on the count panel, where the shuffle is
-                     an exact no-op and the threshold equals the observed curve.
-  Remaining-         the mirror: 99th percentile of the exact token-level shuffle among cells with the
-  preserving         same characters remaining k - c (harvest_token_nulls.py --pool rem), share of the observed
-                     total.  Omitted on the remaining panel, where it equals the observed curve.
-Layers 0..41 are hidden_states streams 1..42 (stream 42 is after the final RMSNorm, as in the blog
-figure).  Curves are means over the 5 half-samples of variance_by_grouping.py; the observed band is
-+/- 1 s.d. over halves.
-
-Usage (from the repo root):  uv run tracing_steering/export_variance_figure_data.py
-"""
+# Write data/variance_explained_by_layer_corrected.json: the numbers of the variance figure, with the
+# count-preserving null recomputed exactly, in the Plotly-trace layout of the original interactive
+# figure (fig_variance_explained.py draws it).
+#
+#   Observed           between-group share of the (c, k) cell-mean variance, full residual space
+#                      (variance_by_grouping.py projects onto a rank-384 basis first; the two differ by <= 0.01)
+#   Permutation null   99th percentile, labels shuffled over all cells, full space (permutation_null.py)
+#   Count-preserving   99th percentile of the exact token-level shuffle within each count (harvest_token_nulls.py),
+#                      as a share of the OBSERVED total.  Omitted on the count panel, where the shuffle is
+#                      an exact no-op and the threshold equals the observed curve.
+#   Remaining-         the mirror: 99th percentile of the exact token-level shuffle among cells with the
+#   preserving         same characters remaining k - c (harvest_token_nulls.py --pool rem), share of the observed
+#                      total.  Omitted on the remaining panel, where it equals the observed curve.
+# Layers 0..41 are hidden_states streams 1..42 (stream 42 is after the final RMSNorm, as in the blog
+# figure).  Curves are means over the 5 half-samples of variance_by_grouping.py; the observed band is
+# +/- 1 s.d. over halves.
+#
+# Usage (from the repo root):  uv run tracing_steering/export_variance_figure_data.py
 
 from __future__ import annotations
 

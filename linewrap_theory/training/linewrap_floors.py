@@ -30,8 +30,7 @@ and the whole sequence is one cumsum rather than a Python loop over positions:
     -log p_bayes(token_t) = -(Z_{t+1} - Z_t)
 
 Widths that are inconsistent with the prefix get q = 0 and drop out of the posterior on their own,
-which is exactly the (c, L, U) interval-belief story in scratchpads/interval_averaging/ -- here
-carried out in closed form instead of being probed.
+which is exactly the (c, L, U) interval belief, here carried out in closed form.
 
 Everything is numpy float64 and costs O(B * T * |w_grid|); at B=256, T=511, |w|=131 that is a
 few hundred MB of transient, so `chunk` batches it.

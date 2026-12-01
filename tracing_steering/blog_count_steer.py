@@ -1,32 +1,31 @@
-"""Blog/paper headline figure (F2) — width-conditioned count steering, patched-count sweep.
-
-Recipient = English wrapped at W_R = 90, read at mid-line content tokens of lines 4-6 (true
-count ≈ 40, clean = continue).  x-axis = the **patched character count c_D** (v2 / Anthropic
-"Patched Line Count" convention), swept on a coarse grid to 130.  Arms:
-
-  • W60 / W90 / W120 — the width-conditioned sheet state μ(c_D | W_D); for c_D ≥ W_D (a state a
-    width-W_D line never reaches) the pooled μ̄(c_D) is spliced in, exactly as in
-    boundary_steer.load_combined_geometry (§5) — spliced points are flagged in the output.
-  • pooled — width-aggregate μ̄(c_D) (absolute count, no width conditioning).
-  • random — the same pooled targets injected through a norm-comparable random rank-r subspace.
-
-Patch is **additive**, α = 1, in the
-shared rank-8 joint (W,c) sheet subspace U_L (fit on stacked {μ(c|W)} over the width grid):
-
-    h ← h + α · U_L U_Lᵀ ( μ_arm(c_tgt) − μ_ref(c_true) )
-
-at the last `window` content tokens (earlier window tokens keep their own count offsets), where
-μ_ref = μ(c | W_R) for the sheet arms (the recipient's own state) and μ̄(c) for pooled/random.
-
-Also collects (with --do-refs) the clean reference curves: P(newline) at every word-end content
-token of documents truly wrapped at W ∈ {60, 90, 120}, binned by char count — the "true width-W
-docs" ceilings — plus the decision-window ceiling scalar used by the normalized-effect metric.
-
-The figures of this directory come from run_count_steering.py, which imports this module and runs the
-same experiment (its unmasked variant reproduces this module's run). This module's own entry point:
-
-  uv run tracing_steering/blog_count_steer.py --gpu 0 --model-key gemma --configs "10-14" --do-refs
-"""
+# Blog/paper headline figure (F2) — width-conditioned count steering, patched-count sweep.
+#
+# Recipient = English wrapped at W_R = 90, read at mid-line content tokens of lines 4-6 (true
+# count ≈ 40, clean = continue).  x-axis = the **patched character count c_D** (v2 / Anthropic
+# "Patched Line Count" convention), swept on a coarse grid to 130.  Arms:
+#
+#   • W60 / W90 / W120 — the width-conditioned sheet state μ(c_D | W_D); for c_D ≥ W_D (a state a
+#     width-W_D line never reaches) the pooled μ̄(c_D) is spliced in, exactly as in
+#     boundary_steer.load_combined_geometry (§5) — spliced points are flagged in the output.
+#   • pooled — width-aggregate μ̄(c_D) (absolute count, no width conditioning).
+#   • random — the same pooled targets injected through a norm-comparable random rank-r subspace.
+#
+# Patch is **additive**, α = 1, in the
+# shared rank-8 joint (W,c) sheet subspace U_L (fit on stacked {μ(c|W)} over the width grid):
+#
+#     h ← h + α · U_L U_Lᵀ ( μ_arm(c_tgt) − μ_ref(c_true) )
+#
+# at the last `window` content tokens (earlier window tokens keep their own count offsets), where
+# μ_ref = μ(c | W_R) for the sheet arms (the recipient's own state) and μ̄(c) for pooled/random.
+#
+# Also collects (with --do-refs) the clean reference curves: P(newline) at every word-end content
+# token of documents truly wrapped at W ∈ {60, 90, 120}, binned by char count — the "true width-W
+# docs" ceilings — plus the decision-window ceiling scalar used by the normalized-effect metric.
+#
+# The figures of this directory come from run_count_steering.py, which imports this module and runs the
+# same experiment (its unmasked variant reproduces this module's run). This module's own entry point:
+#
+#   uv run tracing_steering/blog_count_steer.py --gpu 0 --model-key gemma --configs "10-14" --do-refs
 
 from __future__ import annotations
 

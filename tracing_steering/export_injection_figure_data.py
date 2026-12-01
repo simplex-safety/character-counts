@@ -1,14 +1,13 @@
-"""Export the numbers behind fig_newline_width_injection.py as data/newline_width_injection.json.
-
-Inputs: the outputs of Marmik Chaudhari's width-steer sweep, which is not in this repository:
-rows_L13.npz, rows_L10-14.npz and meta.json of its run on 256 English documents wrapped at width 90,
-and positions.json of its token-scope run (96 documents), placed under data/results/width_steer/.
-Intervention: g(w') - g(90) added in the rank-4 width subspace (alpha = 1) at newline tokens;
-P(newline) at every word-end token, binned by the true character count (bins of 3 characters, at
-least 10 reads per bin).
-
-Usage (from the repo root):  uv run tracing_steering/export_injection_figure_data.py
-"""
+# Export the numbers behind fig_newline_width_injection.py as data/newline_width_injection.json.
+#
+# Inputs: the outputs of Marmik Chaudhari's width-steer sweep, which is not in this repository:
+# rows_L13.npz, rows_L10-14.npz and meta.json of its run on 256 English documents wrapped at width 90,
+# and positions.json of its token-scope run (96 documents), placed under data/results/width_steer/.
+# Intervention: g(w') - g(90) added in the rank-4 width subspace (alpha = 1) at newline tokens;
+# P(newline) at every word-end token, binned by the true character count (bins of 3 characters, at
+# least 10 reads per bin).
+#
+# Usage (from the repo root):  uv run tracing_steering/export_injection_figure_data.py
 
 from __future__ import annotations
 

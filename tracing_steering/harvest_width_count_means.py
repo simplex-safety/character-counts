@@ -1,19 +1,18 @@
-"""Width-conditioned per-count mean activations mu(c | W) of Gemma-2-9B on the English prose.
-
-For every width W, every passage of data/english.txt is greedily word-wrapped at W, and the
-residual stream after each block in --layers is averaged over the tokens with each character count c
-(the first three lines skipped; labels by common.char_counts_from_offsets). The width-agnostic
-centroid mu-bar(c) of the steering experiment is the token-weighted average of these means over
-widths, so one collection serves both. Also the model loader (load_model_generic) used by every
-harvest and run script here.
-
-Saves <out-root>/<cond>/W{W}.pt =
-  {condition, width, layers, k_values, mean_acts {L: [K, d] fp32}, counts [K]}.
-
-Usage (from the repo root; the defaults are the ones the steering experiment used):
-  uv run tracing_steering/harvest_width_count_means.py --gpu 0
-GPU, about two minutes.
-"""
+# Width-conditioned per-count mean activations mu(c | W) of Gemma-2-9B on the English prose.
+#
+# For every width W, every passage of data/english.txt is greedily word-wrapped at W, and the
+# residual stream after each block in --layers is averaged over the tokens with each character count c
+# (the first three lines skipped; labels by common.char_counts_from_offsets). The width-agnostic
+# centroid mu-bar(c) of the steering experiment is the token-weighted average of these means over
+# widths, so one collection serves both. Also the model loader (load_model_generic) used by every
+# harvest and run script here.
+#
+# Saves <out-root>/<cond>/W{W}.pt =
+#   {condition, width, layers, k_values, mean_acts {L: [K, d] fp32}, counts [K]}.
+#
+# Usage (from the repo root; the defaults are the ones the steering experiment used):
+#   uv run tracing_steering/harvest_width_count_means.py --gpu 0
+# GPU, about two minutes.
 
 from __future__ import annotations
 

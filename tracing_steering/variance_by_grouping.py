@@ -1,23 +1,22 @@
-"""Token-weighted variance-explained-by-grouping statistic, per layer, with two nulls.
-
-For each residual stream and each half-sample of passages (N_HALVES random halves of
-the passage groups → error bars), restricted to cells with 0 ≤ k − c < 40 that clear
-CELL_FLOOR tokens in every half:
-
-  * project the token-weighted, weighted-centered cell means onto their top
-    BASIS_RANK principal directions (observed values and nulls share the basis);
-  * for each grouping (count c, width k, chars remaining k − c, sanity k + c) compute
-    the share of total cell-mean variance explained by the grouping
-    (between-group / total, token-weighted);
-  * permutation null: NULL_PCT percentile of N_NULL size-matched label permutations;
-  * count-preserving null: NULL_PCT percentile of N_NULL draws replacing each cell's
-    vector by another width's cell at the SAME character count (count structure is
-    preserved exactly; weights stay with the cell).
-
-Writes tracing_steering/data/cache/<model>-cells/results_cells.npz (+ .json summary).
-
-Usage (from the repo root):  uv run tracing_steering/variance_by_grouping.py --model gemma --gpu 0
-"""
+# Token-weighted variance-explained-by-grouping statistic, per layer, with two nulls.
+#
+# For each residual stream and each half-sample of passages (N_HALVES random halves of
+# the passage groups → error bars), restricted to cells with 0 ≤ k − c < 40 that clear
+# CELL_FLOOR tokens in every half:
+#
+#   * project the token-weighted, weighted-centered cell means onto their top
+#     BASIS_RANK principal directions (observed values and nulls share the basis);
+#   * for each grouping (count c, width k, chars remaining k − c, sanity k + c) compute
+#     the share of total cell-mean variance explained by the grouping
+#     (between-group / total, token-weighted);
+#   * permutation null: NULL_PCT percentile of N_NULL size-matched label permutations;
+#   * count-preserving null: NULL_PCT percentile of N_NULL draws replacing each cell's
+#     vector by another width's cell at the SAME character count (count structure is
+#     preserved exactly; weights stay with the cell).
+#
+# Writes tracing_steering/data/cache/<model>-cells/results_cells.npz (+ .json summary).
+#
+# Usage (from the repo root):  uv run tracing_steering/variance_by_grouping.py --model gemma --gpu 0
 
 from __future__ import annotations
 

@@ -1,17 +1,16 @@
-"""Shared machinery for the all-layer cross-language patching + steering experiments.
-
-Geometry (per condition c, layer L, from cached per-k means mu_c(k)):
-  centroid  alpha_c = mean_k mu_c(k)
-  subspace  U_c     = top-r right singular vectors of [mu_c(k) - alpha_c]_k   ([d, r])
-This is the *conditioned-means* (condition-centered) PCA — each condition's own per-k
-means centered by its own mean over k. NOT language-centered joint PCA.
-
-Readout per content position t (residual stream h after decoder layer L):
-  P(break)      = sum of softmax prob over all vocab tokens whose text starts with "\n"
-  top-1 break   = argmax token is a break token
-  true break    = the actual next token is a break token
-  true count k  = chars-since-last-newline at t (exact, offset mappings)
-"""
+# Shared machinery for the all-layer cross-language patching + steering experiments.
+#
+# Geometry (per condition c, layer L, from cached per-k means mu_c(k)):
+#   centroid  alpha_c = mean_k mu_c(k)
+#   subspace  U_c     = top-r right singular vectors of [mu_c(k) - alpha_c]_k   ([d, r])
+# This is the *conditioned-means* (condition-centered) PCA — each condition's own per-k
+# means centered by its own mean over k. NOT language-centered joint PCA.
+#
+# Readout per content position t (residual stream h after decoder layer L):
+#   P(break)      = sum of softmax prob over all vocab tokens whose text starts with "\n"
+#   top-1 break   = argmax token is a break token
+#   true break    = the actual next token is a break token
+#   true count k  = chars-since-last-newline at t (exact, offset mappings)
 
 from __future__ import annotations
 
