@@ -154,7 +154,7 @@ const keyEl = document.createElement("div"); keyEl.className = "fs-key"; sL.el.a
 let key = null;
 function drawKey(cl) {
   keyEl.innerHTML = "";
-  key = cl === "eric" ? PG.ericKey(keyEl, "Position in line × width", { w: 92, h: 52 })
+  key = cl === "eric" ? PG.ericKey(keyEl, "Line progress × width", { w: 92, h: 52 })
       : PG.viridisKey(keyEl, "Characters remaining <i>r</i>", { w: 150 });
 }
 
@@ -246,7 +246,7 @@ function buildControls() {
   playB.setAttribute("aria-label", "Sweep through the horizons");
   dsl = PG.slider(box, { min: 0, max: STAT[fe.stat].D.length - 1, step: 1, value: fe.k, aria: "Forecast horizon D" }, v => { stopSweep(); setK(v, 240); });
   dval = document.createElement("span"); dval.className = "pg-dval"; box.appendChild(dval);
-  segColor = PG.seg(feBox("Color"), [{ value: "rem", label: "Characters remaining" }, { value: "eric", label: "Position × <i>w</i>" }],
+  segColor = PG.seg(feBox("Color"), [{ value: "rem", label: "Characters remaining" }, { value: "eric", label: "Progress × <i>w</i>" }],
     fe.color, v => { fe.color = v; freeShow(0, false); });
 }
 function enterFree() {

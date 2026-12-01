@@ -66,7 +66,7 @@ JS = r"""
     pts: PG.seg(ctlBox("Points"), [{ value: "raw", label: "<span>Raw</span>" }, { value: "lu", label: `<span>${CLU} averages</span>` }, { value: "w", label: `<span>${CW} averages</span>` }],
                 FE.pts, v => { FE.pts = v; apply(); }, "Points"),
     view: PG.seg(ctlBox(null), [{ value: "pca", label: "PCA" }, { value: "fit", label: "Fit to theory" }], FE.view, v => { FE.view = v; apply(); }, "View"),
-    color: PG.seg(ctlBox("Color"), [{ value: "eric", label: "Position × <i>w</i>" }, { value: "tok", label: "Last token" }, { value: "nl", label: "Lines seen" },
+    color: PG.seg(ctlBox("Color"), [{ value: "eric", label: "Progress × <i>w</i>" }, { value: "tok", label: "Last token" }, { value: "nl", label: "Lines seen" },
                          { value: "ul", label: "<span><i>U</i> \u2212 <i>L</i></span>" }],
                   FE.color, v => { FE.color = v; apply(); }, "Color"),
   };
@@ -155,7 +155,7 @@ LABEL_EDITS = [
      "R2LU = D.groups.cLU.r2.rigid.toFixed(2), R2W = D.groups.cW.r2.rigid.toFixed(2)", 1),
     ("predictive states once the bounds meet: (<i>c</i>, <i>w</i>), drawn at <i>L</i> = <i>U</i> = <i>w</i>",
      "predictive states once the width is known (<i>L</i> = <i>U</i> = <i>w</i>)", 1),
-    ('"Place in line × width", KEYSIZE', '"Position in line × width", KEYSIZE', 1),
+    ('"Place in line × width", KEYSIZE', '"Line progress × width", KEYSIZE', 1),
 ]
 for old, new, n in LABEL_EDITS:
     assert html.count(old) == n, f"label edit: expected {n} of {old!r}, found {html.count(old)}"
