@@ -3,7 +3,8 @@
 # 10), one panel per X, plus a summary panel of the mean log-odds jump into a line end. The ablated
 # subspaces are the same for every X: the period-8 and period-4 planes fitted on the fixed-width hex
 # centroids, prose top-10 PCs projected out, layers 6-36 (run_variable_width.py).
-#   nothing; period-8 & period-4 planes (4d); period-8 plane; period-4 plane; random 4d (control)
+#   nothing; period-8 & period-4 planes (4d); period-8 plane; period-4 plane (no random control is drawn here;
+#   Figure 13, fig_variable_width.py, has one)
 # Tokens on lines 3 onward. Mean and standard error per count are over tokens.
 # Log-odds jump at a line end w: logit(mean P at w) - logit(mean P at w - 1), averaged over the line
 # ends 2X..7X (8X is left out: there the line always ends).
@@ -13,7 +14,8 @@
 # at X = 8, and about 1 without ablation at X = 7, 9, 10.
 #
 # Inputs:  data/variable_width/results.npz (X = 8) and results_factor<X>.npz (X = 7, 9, 10), from
-#          run_variable_width.py and run_variable_width.py --factor X
+#          run_variable_width.py --pc-pools 50 --pc-draws 10 --pc-docs 1600, with --factor X for X = 7, 9, 10
+#          (the random controls in them are not used here)
 #          widgets/vw-factors-panel.js
 # Outputs: data/gemma-2-9b-variable-width-factors.json   data
 #          figures/periodic-ablation-variable-width-factors-gemma-2-9b.html   standalone (widget + data inline)
@@ -35,7 +37,6 @@ SERIES = [   # (key in results*.npz, label, color, dashed, shown at load) -- as 
     ("periodic4_perp", "period-8 & period-4 planes (4d)", "#4a3aa7", False, True),
     ("period8_perp",   "period-8 plane (2d)",             "#2f8fb0", False, False),
     ("period4_perp",   "period-4 plane (2d)",             "#3f9a5a", False, False),
-    ("random4_perp",   "random 4d subspace",              "#9a9a9a", True,  True),
 ]
 logit = lambda p: np.log(p / (1 - p))
 

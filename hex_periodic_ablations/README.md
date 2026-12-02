@@ -16,8 +16,8 @@ model. `fig_*.py` scripts run on a CPU in seconds.
 
 | Blog figure (in `figures/`) | What it shows | Commands, in order | GPU and rough runtime | Inputs |
 |---|---|---|---|---|
-| `periodic-ablation-variable-width-gemma-2-9b.html` | P(newline) at every character count 1-64 on hex lines with widths drawn from 16, 24, ..., 64, with nothing ablated, both planes ablated, each plane ablated alone, and a random 4d subspace ablated | `uv run hex_periodic_ablations/run_variable_width.py`<br>`uv run hex_periodic_ablations/fig_variable_width.py` | GPU, about 1 min<br>CPU | hex centroids, prose centroids (see below) |
-| `periodic-ablation-variable-width-factors-gemma-2-9b.html` | The same experiment for line widths that are multiples of X = 7, 8, 9, 10 (one panel per X), and the mean log-odds rise at a line end for each X | `uv run hex_periodic_ablations/run_variable_width.py`<br>`uv run hex_periodic_ablations/run_variable_width.py --factor 7`<br>`uv run hex_periodic_ablations/run_variable_width.py --factor 9`<br>`uv run hex_periodic_ablations/run_variable_width.py --factor 10`<br>`uv run hex_periodic_ablations/fig_variable_width_factors.py` | GPU, 1-2 min per factor<br>CPU | hex centroids, prose centroids |
+| `periodic-ablation-variable-width-gemma-2-9b.html` | P(newline) at every character count 1-64 on hex lines with widths drawn from 16, 24, ..., 64, with nothing ablated, both planes ablated, each plane ablated alone, and, as a control, random 4d subspaces inside the top 50 raw PCs of 1,600 other documents with the prose PCs and both planes preserved (the mean over 10 draws) | `uv run hex_periodic_ablations/run_variable_width.py --pc-pools 50 --pc-draws 10 --pc-docs 1600`<br>`uv run hex_periodic_ablations/fig_variable_width.py` | GPU, about 6 min<br>CPU | hex centroids, prose centroids (see below) |
+| `periodic-ablation-variable-width-factors-gemma-2-9b.html` | The same experiment for line widths that are multiples of X = 7, 8, 9, 10 (one panel per X; nothing ablated, both planes, each plane alone, no random control), and the mean log-odds rise at a line end for each X | `uv run hex_periodic_ablations/run_variable_width.py --pc-pools 50 --pc-draws 10 --pc-docs 1600`<br>`uv run hex_periodic_ablations/run_variable_width.py --factor 7 --pc-pools 50 --pc-draws 10 --pc-docs 1600`<br>the same with `--factor 9` and `--factor 10`<br>`uv run hex_periodic_ablations/fig_variable_width_factors.py` | GPU, about 6 min per factor<br>CPU | hex centroids, prose centroids |
 | `periodic-ablation-newline-gemma-2-9b-width48.html` | P(newline) at character counts 45-48 of 48-character hex lines, with nothing ablated, the period-8 and period-4 planes ablated, the period-8 and period-4 frequency bands ablated, and three other 12d count-dependent subspaces ablated | `uv run hex_periodic_ablations/run_fixed_width.py`<br>`uv run hex_periodic_ablations/fig_fixed_width.py` | GPU, about 1 min, plus 31 eigendecompositions of 3584 x 3584 matrices on the CPU<br>CPU | hex centroids, prose centroids |
 
 Two more scripts produce numbers that the post quotes without a figure:
@@ -40,6 +40,8 @@ Both must exist before any `run_*.py` script here is run.
 
 The three fixed-width scripts use `nnsight`; `run_variable_width.py` uses PyTorch forward hooks only.
 The model `google/gemma-2-9b` is loaded from the Hugging Face hub in bfloat16 (gated weights).
+`run_variable_width.py` takes other locations for the two centroid files and for the model with
+`--hex-centroids`, `--prose-centroids` and `--model` (a local folder of the weights).
 
 ## Setup as implemented
 
@@ -95,6 +97,22 @@ Let `Xc` be the 64 hex centroids at one layer minus their mean over counts, and 
   draws and discards the first, so its `random4_perp` subspaces are the ones of
   `run_fixed_width_unprojected.py`. `random4_fixed`: one 4d subspace from
   `np.random.default_rng(1)`, used at every layer.
+- **Raw-PC controls** (`run_variable_width.py --pc-pools N ... --pc-draws D`). A first, clean pass over
+  the 200 test documents (or, with `--pc-docs M`, over M other documents: drawn as the test documents of
+  factor 8 are, widths 16, 24, ..., 64 whatever `--factor` is, from `random.Random(--pc-docs-seed)`, default
+  1, so they are other documents than the test ones and the same for every factor) accumulates, per layer, the covariance of the token activations around their
+  own mean (non-newline tokens from line 3 on; float32 on the GPU, then float64); its eigenvectors
+  (`torch.linalg.eigh` in float64) are the raw PCs. `rawpc4_top<N>_s<s>` is a random 4d subspace
+  inside the span of the top N raw PCs (a Gaussian (4, N) matrix times the N PCs, orthonormalized),
+  with the prose subspace and both prose-projected planes (`periodic4_perp`) projected out together
+  and the basis re-orthonormalized, so the ablation leaves the prose subspace and both planes
+  untouched. Each (N, s) has its own `np.random.default_rng([1, N, s])` (`--pc-seed` 1), drawn from at
+  every layer in turn. `--pc-center centroid-mean` takes the eigenvectors of the second moment around
+  the hex centroid mean instead, as `run_fixed_width.py` does (`tokpc4_top<N>_s<s>`); that matrix
+  also holds the offset between these lowercase tokens' mean and the hex centroid mean, whose
+  corpus mixes lowercase and uppercase documents. The figure uses N = 50, 10 draws and 1,600 other documents and shows, at
+  every count, the mean over the draws of their mean P(newline) (`fig_variable_width.py`; its hover
+  gives the standard error over the 10 draws).
 - **Hex PCs** (`hex_top5`, `hex_top10`): the top 5 or 10 right singular vectors of `Xc`.
 - **Polynomial-protected planes** (`period8_prot`, `period4_prot`, `periodic4_prot`): the
   least-squares planes with the span of a degree-5 polynomial fit of `Xc` (in the standardized count)
@@ -205,8 +223,8 @@ the number the post quotes.
 | Documents | `random.Random(0)`, 200 documents, width drawn per line | global `random.seed(11)`, 40 documents of width 48 (66 for the other widths) |
 | Plane fit | least squares | DFT span in `run_fixed_width.py`, least squares in the other two (same planes) |
 | Newline tokens in the document | asserted to be exactly `"\n"`, at the recorded line width | any token whose decoding contains `"\n"` |
-| Random control | random 4d subspace per layer, prose-projected | `iso2_0`, `tokpc*` in `run_fixed_width.py`; `random2`, `random4`, `random4_fixed`, `random4_perp` in the other two |
-| Saved output | one probability per token and condition (`results*.npz`) | mean, standard error and n per character count (JSON) |
+| Random control | the figure: random 4d subspaces inside the top 50 raw PCs (token covariance of 1,600 other documents), prose subspace and both planes projected out, 10 draws; `random4_perp` (random 4d subspace per layer, prose-projected) is still run | `iso2_0`, `tokpc*` in `run_fixed_width.py`; `random2`, `random4`, `random4_fixed`, `random4_perp` in the other two |
+| Saved output | per token and condition, the probability of a newline and the log-probability of the token that came next (`results*.npz`) | mean, standard error and n per character count (JSON) |
 
 The fixed-width figure shows no random control. The width-48 figure and its quoted numbers come from
 `run_fixed_width.py`; the numbers for "without the prose projection" and "top 10 principal
@@ -242,19 +260,32 @@ Committed:
 
 - `data/fixed_width/curves_orth_prose.json` (`run_fixed_width.py`), `curves.json`
   (`run_fixed_width_unprojected.py`), `curves_widths.json` (`run_fixed_width_other_widths.py`).
-- `data/variable_width/summary.json` and `summary_factor{7,9,10}.json` (`run_variable_width.py`). The
-  committed `summary.json` has no `factor` field; a new run writes `"factor": 8`.
+- `data/variable_width/summary.json` and `summary_factor{7,9,10}.json` (`run_variable_width.py`). All four
+  come from `--pc-pools 50 --pc-draws 10 --pc-docs 1600` (with `--factor 7`, `9`, `10` for the factor files) and also hold, per condition, the loss on the newline
+  where one came (nats per newline) and on the hex token that came next (nats per character), and
+  under `tokpc` the share of the tokens' second moment around the hex centroid mean in each subspace
+  (`activation_share`), the share of the covariance in the top 50 raw PCs, and how much of the
+  offset between the tokens' mean and the hex centroid mean each subspace contains.
 - `data/gemma-2-9b-variable-width.json`, `data/gemma-2-9b-variable-width-factors.json`,
   `data/gemma-2-9b-width48.json`: the data inlined in the three figures, written by the `fig_*.py`
   scripts.
 - `widgets/*.js`: the chart code the `fig_*.py` scripts inline into the HTML.
 
+Reproducing: every ablation in `run_variable_width.py` depends on the hex and prose centroid files (the planes,
+the prose PCs and the centering point come from them). The committed data were made with one copy of these
+files; the data committed before (2026-11-30) came from another copy that differs slightly. Between the two, the
+mean P(newline) by count of the plane ablations differed by up to 1% (relative) and the log-odds rises by at most
+0.005, while nothing ablated, which does not use the centroids, was identical. A fresh harvest of the centroids
+may differ by similar amounts.
+
 Not committed (`*.npz`), regenerate with the commands above:
 
-- `data/variable_width/results.npz` and `results_factor{7,9,10}.npz` (10-14 MB each), from
-  `run_variable_width.py` and `--factor 7`, `9`, `10`. One record per non-newline token: `doc`, `line`
-  (1-based), `count`, `width`, `newline_next`, and `p_clean`, `p_periodic4_perp`, `p_period8_perp`,
-  `p_period4_perp`, `p_random4_perp` (float32).
+- `data/variable_width/results.npz` and `results_factor{7,9,10}.npz` (30-43 MB each), from the
+  commands above. One record
+  per non-newline token: `doc`, `line` (1-based), `count`, `width`, `newline_next`,
+  `next_token_length`, and per condition `p_<condition>` (probability of a newline next) and
+  `logp_<condition>` (log-probability of the token that came next), float32, for `clean`,
+  `periodic4_perp`, `period8_perp`, `period4_perp`, `random4_perp` and `rawpc4_top50_s0` to `_s9`.
 - The two centroid files in `hex_periodic/data/` (39 MB) and `prose_character_count/data/` (182 MB).
 
 Forward passes in bfloat16 on a GPU are not guaranteed to be bit-reproducible across hardware and
