@@ -25,7 +25,7 @@ laptop unless a GPU is named.
 | `final_gemma_frames.html` (figure 23) | Gemma-2-9B layer 10 (c, w) centroids and a sample of raw activations, in the top three PCs of the raw activations and in the top three PCs of the centroids. | `uv run linewrap_theory/make_gemma_corpus.py --docs-per-width 2000 --lines-per-doc 8`<br>`uv run linewrap_theory/harvest_gemma_cw.py --shard 0 --docs-per-width 1000 --layers 10 --conds eric2` (and `--shard 1`)<br>`uv run linewrap_theory/harvest_gemma_raw.py --layer 10`<br>`uv run linewrap_theory/prep_gemma_frames.py 10`<br>`uv run --project linewrap_theory linewrap_theory/extract_gemma_frames.py`<br>`uv run --project linewrap_theory linewrap_theory/make_figure_data.py`<br>`uv run --project linewrap_theory linewrap_theory/fig_gemma_frames.py` | Harvests: one GPU with Gemma-2-9B (GPU time not recorded). The rest: CPU, seconds. | `data/data_gemma_frames.json` (committed) |
 | `final_forecast_steps.html` (figure 24) | The coordinate embedding and the forecast embedding of the toy task's (c, w) states, in five steps: the next-newline embedding by characters remaining; three lines of constant r, each a single point; one line of text; the all-newline embedding; the same colored by line progress (c/w) and width (hovering lights the states with the same r). Free explore: either embedding vector, any horizon D, either coloring. | `uv run --project linewrap_theory linewrap_theory/make_forecast_embeddings.py big --skip-lines 3`<br>`uv run --project linewrap_theory linewrap_theory/make_figure_data.py`<br>`uv run --project linewrap_theory linewrap_theory/fig_forecast_steps.py` | CPU, 40 s, then 1 s and 1 s. | `data/data_forecast.json` (committed) |
 | `final_theory_layers_steps.html` (figure 25) | Theory against the (c, w) centroids at an earlier and a later layer of the toy (layers 1 and 2) and of Gemma-2-9B (layers 10 and 15), and the toy's layer 2 fitted onto Gemma's layer 15; Free explore shows each model's earlier and later layers side by side with a Theory / Activations switch. | `uv run --project linewrap_theory linewrap_theory/harvest_toy_centroids.py`<br>`uv run --project linewrap_theory linewrap_theory/make_theory_forecasts.py --skip-lines 3 --rebuild --no-table`<br>the Gemma-2-9B (c, w) centroid PCs (see "Data")<br>`uv run --project linewrap_theory linewrap_theory/make_figure_data.py`<br>`uv run --project linewrap_theory linewrap_theory/fig_theory_vs_centroids.py` | Harvest: 1.5 min. Theory: CPU, 2 min, 1 GB of RAM. Data and figure: 1 s each. | `data/data_theory_layers.json`, `data/data_theory_layers_steps.json` (committed) |
-| Table in "Minimal linear dimension of the line-wrap process" | HMM states and Hankel rank of single-width line-wrap machines and of mixtures over widths. | `uv run --project linewrap_theory linewrap_theory/hankel_rank.py` (`--check-mixture 20 40` computes one mixture's rank directly) | CPU, 70 s. | none |
+| Table in "Minimal linear dimension of the line-wrap process" | HMM states and Hankel rank of single-width line-wrap machines and of mixtures over widths. | `uv run --project linewrap_theory linewrap_theory/hankel_rank.py` (`--check-mixture 20 40 [--gemma]` computes one mixture's rank directly) | CPU, 2 min. | `data/wc_empirical_plen.json` |
 
 With the committed data, the four `fig_*.py` scripts run without a GPU and without the large arrays,
 and reproduce the files in `figures/` byte for byte.
@@ -162,17 +162,22 @@ figure 24's horizons and figure 25's step-2 orientation are rotations used only 
 ### Minimal linear dimension
 
 `hankel_rank.py` builds each single-width machine as above (stationary start) and computes the rank of
-its Hankel matrix exactly, as the rank of the product of bases of its reachable and observable
-subspaces. The rank of a mixture over widths is the sum of the single-width ranks; `--check-mixture`
-computes a mixture's rank directly as one block-diagonal machine (for widths 20-40 both are 735).
+its Hankel matrix as the rank of the product of bases of its reachable and observable subspaces. The rank
+is numerical; the script prints the ratio of the first dropped singular value to the last kept one, which
+is at most about 1e-15 in every row. The rank of a mixture over widths is the sum of the single-width
+ranks; `--check-mixture` computes a mixture's rank directly as one block-diagonal machine (for widths
+20-40 both are 735, and 945 with `--gemma`). Rows with a range of widths are mixtures over those widths;
+token lengths are drawn uniformly, except in the last row, which uses Gemma-2-9B's version of the task
+(lengths 1-15 at the frequencies of `data/wc_empirical_plen.json`; uniform frequencies give the same ranks).
 
-| process | HMM states | Hankel rank |
-|---|---|---|
-| `linewrap(3, (1,2))` | 6 | 5 |
-| `linewrap(20, (1,2,3))` | 24 | 23 |
-| `linewrap(150, (2,...,8))` | 158 | 155 |
-| mixture of `linewrap(w, (2,...,8))`, w = 20-150 | 12,183 | 11,790 |
-| mixture of `linewrap(w, (2,...,8))`, w = 20-240 | 30,498 | 29,835 |
+| width | token lengths | HMM states | Hankel rank |
+|---|---|---|---|
+| 3 | 1, 2 | 6 | 5 |
+| 20 | 1, 2, 3 | 24 | 23 |
+| 150 | 2-8 | 158 | 155 |
+| 20-150 | 2-8 | 12,183 | 11,790 |
+| 20-240 | 2-8 | 30,498 | 29,835 |
+| 20-150 | 1-15 | 13,231 | 13,100 |
 
 ## Data
 
